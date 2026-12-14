@@ -1,0 +1,4648 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SOUL COLLAPSE</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body {
+    width:100%; height:100%; background:#000; overflow:hidden;
+    touch-action:none; user-select:none; -webkit-user-select:none;
+    font-family: "Courier New", monospace;
+  }
+  #wrap {
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:#000;
+  }
+  #game {
+    display:block; background:#000;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+  }
+  #rotate {
+    position:fixed; inset:0; background:#05060a; color:#e8e8f0;
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    gap:18px; z-index:50; text-align:center; padding:24px;
+  }
+  #rotate .ph { font-size:64px; animation: rot 2.2s ease-in-out infinite; }
+  #rotate .tx { font-size:15px; letter-spacing:3px; color:#8a8fa8; line-height:1.7; }
+  @keyframes rot { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(-90deg)} }
+  #boot {
+    position:fixed; inset:0; background:#000; color:#c9ccd8; z-index:40;
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    gap:16px; font-size:13px; letter-spacing:4px; text-align:center; padding:20px;
+  }
+  #boot .sub { color:#5a5f75; font-size:11px; letter-spacing:2px; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="480" height="854"></canvas></div>
+<div id="rotate"><div class="ph">&#128241;</div><div class="tx">ПОВЕРНИТЕ УСТРОЙСТВО<br>ВЕРТИКАЛЬНО</div></div>
+<div id="boot"><div>SOUL COLLAPSE</div><div class="sub" id="bootMsg">загрузка…</div></div>
+<script>const TRACK_FILES = {"battle": "battle.wav", "error": "error.wav"};</script>
+<script>const VOICE_FILES = {"Тот, кто забыл собственное имя.": "v/000.wav", "* Здесь слишком тихо.": "v/001.wav", "* Я не помню, как оказался здесь.\n* Не помню, как меня зовут.": "v/002.wav", "* Но я помню, что должен тебя остановить.\n* Наверное.": "v/003.wav", "* Красная душа слабо пульсирует.\n* Пора.": "v/004.wav", "* Ты ещё здесь?": "v/005.wav", "* Мне кажется, я тебя знал.": "v/006.wav", "* Не смотри на меня так.": "v/007.wav", "* Ты поднимаешь руку.\n* NULL долго смотрит на неё.\n* ...Он поднимает свою в ответ.": "v/008.wav", "* Ты спрашиваешь, кем он был.\n* NULL молчит. Его контур дрожит.\n* «Я был... чьим-то воспоминанием».": "v/009.wav", "* Ты садишься.\n* Он садится рядом.\n* Впервые за долгое время ему не одиноко.": "v/010.wav", "* NULL больше не хочет драться.\n* Он просто... устал быть пустым.": "v/011.wav", "* NULL медленно растворяется.\n* «Спасибо, что вспомнил меня».": "v/012.wav", "* NULL рассыпается чёрной пылью.\n* Последнее, что исчезает — его улыбка.": "v/013.wav", "* Небо здесь тоже пустое.": "v/014.wav", "* Всё возвращается по кругу.": "v/015.wav", "* Останься. Пожалуйста.": "v/016.wav", "Крик, которому не дали выхода.": "v/017.wav", "* НАКОНЕЦ-ТО!\n* Ты шёл слишком долго!": "v/018.wav", "* Знаешь, что бывает, когда всё копишь?\n* Оно начинает гореть.": "v/019.wav", "* Я не злой.\n* Я просто больше не умею иначе.": "v/020.wav", "* Жар опаляет лицо.\n* Ты делаешь вдох.": "v/021.wav", "* Почему ты не кричишь?!": "v/022.wav", "* Ты меня бесишь своим спокойствием!": "v/023.wav", "* Я НЕ ХОЧУ быть таким!": "v/024.wav", "* Ты медленно вдыхаешь.\n* RAGE сбивается с ритма.\n* «...что ты делаешь?»": "v/025.wav", "* Он кричит.\n* Ты не отвечаешь.\n* Крик становится тише. Потом совсем стихает.": "v/026.wav", "* «Помнишь, как это — просто дышать?»\n* Пламя на его плечах опускается.\n* «...помню».": "v/027.wav", "* RAGE сжимает кулаки — и разжимает их.\n* Огонь больше не нужен.": "v/028.wav", "* Пламя гаснет.\n* «Спасибо, что не закричал в ответ».": "v/029.wav", "* RAGE гаснет, как костёр под дождём.\n* «...я так устал».": "v/030.wav", "Слёзы, которые никто не увидел.": "v/031.wav", "* ...извини.": "v/032.wav", "* Я не хотел, чтобы кто-то приходил.\n* Здесь слишком мокро от меня.": "v/033.wav", "* Когда Сердце раскололось, я потерял всех,\n* кого любил. Сразу. Всех.": "v/034.wav", "* Если ты победишь меня — ничего не изменится.\n* Но давай хотя бы попробуем.": "v/035.wav", "* Ты уйдёшь, как все.": "v/036.wav", "* Не смотри, я некрасивый, когда плачу.": "v/037.wav", "* Вода поднимается...": "v/038.wav", "* Мне так холодно.": "v/039.wav", "* Ты молча слушаешь.\n* Сначала — всхлипы. Потом — слова.\n* Потом — история целиком.": "v/040.wav", "* «Расскажи что-нибудь тёплое».\n* GRIEF думает долго.\n* «...один закат. Он был оранжевым».": "v/041.wav", "* Ты протягиваешь руку.\n* Его ладонь холодная и дрожит.\n* Но он её не отпускает.": "v/042.wav", "* GRIEF вытирает лицо.\n* Впервые — не от горя.": "v/043.wav", "* Он улыбается сквозь слёзы.\n* «Я запомню этот разговор».": "v/044.wav", "* GRIEF оседает лужей света.\n* Она высыхает почти сразу.": "v/045.wav", "* Плакать — это тоже способ говорить.": "v/046.wav", "* Прости... вода снова поднимается.": "v/047.wav", "* Время тут идёт медленно. Как в воде.": "v/048.wav", "Тот, кто держал мир на месте.": "v/049.wav", "* Стой там, где стоишь.": "v/050.wav", "* Всё, что рушится — рушится от небрежности.\n* Я держал этот мир собранным.": "v/051.wav", "* Без меня здесь будет хаос.\n* Ты этого хочешь?": "v/052.wav", "* Ты не двигаешься.\n* Но и не отступаешь.": "v/053.wav", "* Сделай ровно то, что я скажу.": "v/054.wav", "* Твои движения предсказуемы.": "v/055.wav", "* Я знаю, куда ты шагнёшь.": "v/056.wav", "* Порядок — это милосердие.": "v/057.wav", "* «Нет».\n* CONTROL замирает.\n* «...ты не имеешь права».": "v/058.wav", "* Ты начинаешь двигаться не в такт.\n* Сетка лазеров дрожит.\n* «Прекрати. ПРЕКРАТИ».": "v/059.wav", "* Ты рисуешь в воздухе круг.\n* Просто так. Без причины.\n* CONTROL впервые не знает, что сказать.": "v/060.wav", "* Сетка гаснет.\n* «...я устал держать всё это».": "v/061.wav", "* CONTROL медленно опускает руки.\n* Мир не рассыпался.": "v/062.wav", "* Сетка разлетается на куски.\n* И мир действительно наклоняется.": "v/063.wav", "* Стоять. Ровно.": "v/064.wav", "* Я вижу каждое твоё намерение.": "v/065.wav", "* Смотри, как легко тебя перевернуть.": "v/066.wav", "Прекрасное отражение, которому нечего отражать.": "v/067.wav", "* Ах. Наконец-то зритель.": "v/068.wav", "* Скажи, я ведь прекрасен?\n* Не отвечай. Я и так знаю.": "v/069.wav", "* Все эти существа — жалкие копии.\n* А я — то, чем мир хотел быть.": "v/070.wav", "* Смотри внимательно. Это твоё отражение.": "v/071.wav", "* Ты выглядишь лучше в моём свете.": "v/072.wav", "* Не отводи взгляд!": "v/073.wav", "* Идеально. Как всегда.": "v/074.wav", "* Ты мной восхищаешься. Признайся.": "v/075.wav", "* Ты отводишь взгляд.\n* EGO замолкает.\n* «...почему ты не смотришь?»": "v/076.wav", "* «Ты правда красивый.\n* Но не поэтому тебя стоит любить».\n* Маска трескается.": "v/077.wav", "* Ты называешь свои.\n* EGO слушает.\n* Потом говорит свои. Тихо.": "v/078.wav", "* EGO больше не позирует.\n* Он просто стоит.": "v/079.wav", "* «Я… не идеален».\n* И это впервые звучит спокойно.": "v/080.wav", "* Маска падает и разбивается.\n* Под ней — ничего. Совсем ничего.": "v/081.wav", "* Смотри: это тоже ты.": "v/082.wav", "* Отражение всегда возвращается.": "v/083.wav", "* Вот здесь — безопасно. Доверься.": "v/084.wav", "Медленно прорастающий конец.": "v/085.wav", "* Не торопись. Всё равно всё кончится.": "v/086.wav", "* Мир гниёт уже давно.\n* Я просто честно это показываю.": "v/087.wav", "* Каждый раз, когда ты что-то чинишь,\n* оно ломается чуть иначе.": "v/088.wav", "* В воздухе пахнет землёй и старым временем.": "v/089.wav", "* Осталось меньше места, да?": "v/090.wav", "* Это не яд. Это правда.": "v/091.wav", "* Скоро здесь ничего не вырастет.": "v/092.wav", "* Посади что-нибудь. Попробуй.": "v/093.wav", "* Ты сажаешь семя прямо в трещину.\n* DECAY смотрит очень долго.\n* «...оно может не взойти».": "v/094.wav", "* Ты собираешь гниль руками.\n* Под ней — живая земля.\n* DECAY впервые замечает это.": "v/095.wav", "* «Спасибо, что показал правду».\n* Он опускает голову.\n* «...мне никто не говорил спасибо».": "v/096.wav", "* Гниль отступает с арены.\n* DECAY прикрывает глаза.": "v/097.wav", "* Из трещины пробивается росток.\n* «Значит, ещё можно».": "v/098.wav", "* DECAY рассыпается сухой землёй.\n* Но семя под ней остаётся.": "v/099.wav", "* Дыши глубже. Только не этим воздухом.": "v/100.wav", "* Всё, что пускает корни — держится крепко.": "v/101.wav", "* Место кончается. Оно всегда кончается.": "v/102.wav", "Улыбка, которой не верят.": "v/103.wav", "* Привет-привет! Как хорошо, что ты пришёл!": "v/104.wav", "* Здесь так светло! Правда же?": "v/105.wav", "* Не надо грустить. Не надо.\n* Я не люблю, когда грустят.": "v/106.wav", "* Если ты будешь улыбаться — всё будет хорошо.\n* Всё. Всегда.": "v/107.wav", "* Улыбайся! Ну же!": "v/108.wav", "* Тебе ведь хорошо? Да?": "v/109.wav", "* Светло же! Светло!": "v/110.wav", "* Не выключай меня. Пожалуйста.": "v/111.wav", "* Ты не улыбаешься.\n* BLISS моргает. Улыбка становится шире.\n* Потом — натянутой.": "v/112.wav", "* «Тебе ведь тоже плохо?»\n* Свет мигает.\n* «...не спрашивай так прямо».": "v/113.wav", "* Ты гасишь свет.\n* В темноте слышно, как кто-то плачет.\n* Потом — «спасибо».": "v/114.wav", "* Прожектор гаснет.\n* Настоящая улыбка — совсем другая.": "v/115.wav", "* «Мне больше не надо притворяться».\n* Свет становится мягким.": "v/116.wav", "* Улыбка гаснет последней.\n* Ей так и не поверили.": "v/117.wav", "* Свет! Больше света!": "v/118.wav", "* Смотри, как красиво!": "v/119.wav", "* Заходи, тут безопасно! Честно-честно!": "v/120.wav", "* ...а может, и нет.": "v/121.wav", "Тот, кто считал каждую секунду мира.": "v/122.wav", "* А. Ты пришёл вовремя.": "v/123.wav", "* Хотя, если честно, времени больше не осталось.": "v/124.wav", "* Когда Сердце раскололось, я перестал\n* понимать, что было раньше, а что — потом.": "v/125.wav", "* Я помню все секунды.\n* Ни одной не могу отпустить.": "v/126.wav", "* Секунда. Ещё одна. Ещё.": "v/127.wav", "* Слишком быстро.": "v/128.wav", "* Слишком медленно.": "v/129.wav", "* У нас нет времени. Никогда не было.": "v/130.wav", "* Ты вспоминаешь один тёплый момент.\n* TIME закрывает глаза.\n* «...это было в четверг. В 18:42».": "v/131.wav", "* Вы просто ждёте.\n* Ничего не происходит.\n* Впервые за вечность — ничего не должно происходить.": "v/132.wav", "* «Можно не считать».\n* Маятник останавливается.\n* TIME выдыхает.": "v/133.wav", "* Стрелки замирают.\n* Это не конец. Это пауза.": "v/134.wav", "* «Пусть идёт как идёт».\n* И время идёт.": "v/135.wav", "* Циферблат трескается.\n* Все секунды сразу становятся ничьими.": "v/136.wav", "* Секундная стрелка. Смотри на неё.": "v/137.wav", "* Сейчас будет медленно. Потом — нет.": "v/138.wav", "* Часовая стрелка не спрашивает.": "v/139.wav", "Улыбка с ножом за спиной.": "v/140.wav", "* О, ещё один друг.": "v/141.wav", "* Знаешь, сколько таких, как ты,\n* обещали мне помочь?": "v/142.wav", "* Все. Все до одного.\n* А потом уходили. Или хуже.": "v/143.wav", "* Так что давай сразу: чего ты хочешь?": "v/144.wav", "* Верь мне. Это же так просто.": "v/145.wav", "* Красный — это «опасно». Или нет?": "v/146.wav", "* Ты правда думал, что тут безопасно?": "v/147.wav", "* Все уходят. Ты тоже уйдёшь.": "v/148.wav", "* Ты говоришь правду. Всю.\n* BETRAYAL ищет в ней ложь.\n* Не находит.": "v/149.wav", "* «Я ошибался насчёт тебя».\n* Он смеётся. Потом перестаёт.\n* «...все так говорят».": "v/150.wav", "* Ты протягиваешь руку.\n* Он не берёт.\n* Но и не бьёт.": "v/151.wav", "* BETRAYAL больше не прячет руки за спиной.\n* Ножа там нет.": "v/152.wav", "* «Ладно. Один раз. Только попробуй».": "v/153.wav", "* Он падает с улыбкой.\n* «Я же говорил... все уходят».": "v/154.wav", "* Смотри под ноги.": "v/155.wav", "* Ловушки — это просто неожиданные подарки.": "v/156.wav", "* Красное — опасно. Наверное.": "v/157.wav", "Сердце, которое всё ещё бьётся.": "v/158.wav", "* ...ты дошёл.": "v/159.wav", "* Все десять. Каждый из них — часть меня.\n* Каждый — часть того, что я потерял.": "v/160.wav", "* Хочешь знать правду?\n* Восстановить Сердце — значит собрать меня целиком.": "v/161.wav", "* А мир, в котором ты сейчас живёшь,\n* состоит из осколков. Из того, что осталось.": "v/162.wav", "* Собери меня — и он исчезнет.\n* Оставь меня разбитым — и он будет жить.": "v/163.wav", "* Красная душа бьётся очень громко.": "v/164.wav", "* Я не хочу исчезать.": "v/165.wav", "* И не хочу оставаться таким.": "v/166.wav", "* Ты ведь уже решил?": "v/167.wav", "* Бей, если должен.": "v/168.wav", "* «Что будет, если я тебя соберу?»\n* CORE молчит.\n* «Всё, кроме меня, станет воспоминанием».": "v/169.wav", "* Осколок холодный.\n* В нём — чужой смех, чужой дождь,\n* чьё-то имя, которое ты почти помнишь.": "v/170.wav", "* «Мне не нужна твоя сила».\n* Сердце бьётся тише.\n* «...тогда зачем ты здесь?»": "v/171.wav", "* Сердце открыто.\n* Теперь решать не ему.": "v/172.wav", "* Ты оставляешь Сердце разбитым — и живым.\n* Осколки продолжают светиться.": "v/173.wav", "* Ты собираешь все осколки воедино.\n* Сердце бьётся. Один раз.": "v/174.wav", "* Всё, что ты видел — было мной.": "v/175.wav", "* Мир сжимается. Смотри.": "v/176.wav", "* Если это конец — пусть будет красивый.": "v/177.wav", "То, чего не должно было быть.": "v/178.wav", "* Я — то, что осталось, когда ты сохранил игру\n* слишком много раз.": "v/179.wav", "* Я — ошибка в самом Сердце.\n* И я хочу посмотреть, как ты её исправишь.": "v/180.wav", "* ОШИБКА: враг не найден.": "v/181.wav", "* Ты уверен, что ты — это ты?": "v/182.wav", "* Данные повреждены.": "v/183.wav", "* Я видел, как ты проигрывал.": "v/184.wav", "* Ты закрываешь окно с ошибкой.\n* Оно открывается снова.\n* Ты закрываешь его ещё раз.": "v/185.wav", "* В глубине — одно имя.\n* Твоё.\n* «...я был здесь раньше?»": "v/186.wav", "* Ты не отвечаешь ничего.\n* ERROR смеётся впервые.\n* «Правильный ответ».": "v/187.wav", "* ERROR перестаёт дрожать.\n* «Ладно. Покажи, что дальше».": "v/188.wav", "* ERROR не исчезает.\n* Он становится... просто существом.": "v/189.wav", "* ERROR рассыпается в код.\n* Где-то в мире становится на одну строку меньше.": "v/190.wav", "Тёплое. Пахнет домом.": "v/191.wav", "Слегка горчит. Помогает.": "v/192.wav", "Слишком сладко. Но приятно.": "v/193.wav", "* У тебя больше нет ": "v/194.wav", "* Ты ещё не понял этого существа.\n* И оно ещё полно сил.": "v/195.wav", "* Оно уже почти сломлено.\n* Но ты всё ещё не знаешь его: ": "v/196.wav", "* Оно ещё сопротивляется.\n* Нужно ослабить его, но не убить.": "v/197.wav", "Когда-то был мир,\nкоторый питался человеческими эмоциями.": "v/198.wav", "В его центре билось Сердце —\nисточник жизни, памяти и чувств.": "v/199.wav", "Однажды Сердце раскололось.\nНа десять осколков.": "v/200.wav", "Из каждого осколка родилось существо.\nКаждое получило часть силы.\nИ потеряло часть себя.": "v/201.wav", "Ты просыпаешься в месте, которого нет на картах.\nУ тебя нет имени. Нет лица. Нет воспоминаний.": "v/202.wav", "* ...красная душа. Маленькая. Живая.": "v/203.wav", "Десять существ ждут.\nСобери осколки — и узнай истину.": "v/204.wav", "Но помни: не всех нужно побеждать.": "v/205.wav", "Экран возвращается в нормальное состояние.": "v/206.wav", "* ...ты правда это сделал.": "v/207.wav", "* Я был ошибкой. Ты был её исправлением.\n* Или наоборот.": "v/208.wav", "* Не сохраняй меня. Пожалуйста.": "v/209.wav", "Ошибка исчезает.\nМир даже не замечает, что был болен.": "v/210.wav", "Красная душа погасла.": "v/211.wav", "Но это не конец.\nСердце всё ещё бьётся — где-то там.": "v/212.wav", "* Ты снова открываешь глаза.\n* Попробуй ещё раз.": "v/213.wav", "Начать заново?": "v/214.wav", "Прогресс будет потерян.": "v/215.wav", "автосохранение включено": "v/216.wav", "СОХРАНЕНИЕ ПОВРЕЖДЕНО — создано новое": "v/217.wav", "браузер не даёт сохранять: прогресс только в этой сессии": "v/218.wav", "Сначала пройди предыдущих боссов": "v/219.wav", "В бою душа ходит джойстиком слева внизу": "v/220.wav", "NORMAL / HARD / INSANE откроются позже": "v/221.wav", "Удалить весь прогресс?": "v/222.wav", "сделано на телефоне": "v/223.wav", "и тот, кого нет": "v/224.wav", "весь пиксель-арт нарисован вручную в коде игры": "v/225.wav", "процедурный чиптюн, генерируется в реальном времени": "v/226.wav", "каждый босс — своя тема, свои инструменты": "v/227.wav", "тебе, за то что дошёл до конца": "v/228.wav", "если понять слишком многих — мир ответит ошибкой": "v/229.wav", "спасибо, что играл": "v/230.wav", "Осколки собираются в твоих руках.": "v/231.wav", "Десять существ не исчезли.": "v/232.wav", "Они стали тем, чем были раньше —": "v/233.wav", "частью одного целого.": "v/234.wav", "Сердце бьётся снова.": "v/235.wav", "Мир не рухнул.": "v/236.wav", "Потому что ты не стал его ломать,": "v/237.wav", "чтобы что-то починить.": "v/238.wav", "Где-то очень далеко": "v/239.wav", "кто-то впервые за долгое время улыбается.": "v/240.wav", "Не потому что должен.": "v/241.wav", "А потому что может.": "v/242.wav", "Сердце собрано.": "v/243.wav", "Оно бьётся ровно и громко.": "v/244.wav", "Но мир вокруг — пуст.": "v/245.wav", "Ты убрал всех, кто мешал.": "v/246.wav", "NULL больше не помнит тебя.": "v/247.wav", "RAGE больше не горит.": "v/248.wav", "GRIEF больше не плачет.": "v/249.wav", "TIME больше не идёт.": "v/250.wav", "Ты получил истину.": "v/251.wav", "Ты заплатил за неё всем, что было.": "v/252.wav", "Сердце бьётся.": "v/253.wav", "Ему больше не для кого биться.": "v/254.wav", "Ты собрал Сердце — но не целиком.": "v/255.wav", "Часть осколков осталась в памяти.": "v/256.wav", "Кто-то из них жив.": "v/257.wav", "Кто-то — уже нет.": "v/258.wav", "Мир не исчез.": "v/259.wav", "Но и не стал прежним.": "v/260.wav", "Ты стоишь на границе": "v/261.wav", "между тем, что было, и тем, что будет.": "v/262.wav", "И это, наверное, честно.": "v/263.wav", "Ты не стал собирать Сердце.": "v/264.wav", "Ты не стал его добивать.": "v/265.wav", "Ты просто нашёл ошибку": "v/266.wav", "и оставил её в покое.": "v/267.wav", "Иногда это и есть лечение.": "v/268.wav", "Секретов найдено: ": "v/269.wav", "* ...я вспомнил.": "v/270.wav", "* Меня звали не NULL.\n* Но это имя больше не нужно.": "v/271.wav", "Осколок пустоты ложится тебе в ладонь.\nОн ничего не весит.": "v/272.wav", "Он исчез так тихо, что ты не сразу заметил.\nТолько пустота стала чуть больше.": "v/273.wav", "* Знаешь, что самое обидное?": "v/274.wav", "* Я столько кричал, а меня никто не слушал.\n* А ты просто... стоял рядом.": "v/275.wav", "Тёплый осколок пульсирует в такт твоему сердцу.": "v/276.wav", "Огонь гаснет.\nВпервые здесь становится холодно.": "v/277.wav", "* Я думал, что если всё время плакать,\n* то станет легче.": "v/278.wav", "* Не стало.\n* Но с тобой — почти.": "v/279.wav", "Осколок скорби холодный, как мокрая земля.\nИ удивительно чистый.": "v/280.wav", "* ...я так и не рассказал до конца.": "v/281.wav", "Дождь прекращается.\nНикто не замечает, что стало суше.": "v/282.wav", "* Если я не держу всё — оно падает.": "v/283.wav", "* «Иногда упасть — это тоже способ стоять».": "v/284.wav", "* ...это очень глупо.\n* И почему-то легче.": "v/285.wav", "* Ты понимаешь, что ты натворил?": "v/286.wav", "Сетка гаснет. Мир не рушится.\nНо он больше не выпрямляется.": "v/287.wav", "* Я не знаю, кто я, если не идеален.": "v/288.wav", "* «Может, никто не знает».": "v/289.wav", "* ...это худшее, что мне говорили.\n* И лучшее.": "v/290.wav", "* Ты ведь понимаешь, что разбил не маску?": "v/291.wav", "Осколок золотой — и совершенно пустой внутри.": "v/292.wav", "* Росток... правда пробился.": "v/293.wav", "* Я думал, здесь уже ничего не растёт.\n* Привык.": "v/294.wav", "Осколок пахнет землёй после дождя.": "v/295.wav", "* Ну вот. Даже гнить больше нечему.": "v/296.wav", "Ты забираешь осколок.\nСемя остаётся в трещине. Оно не взойдёт.": "v/297.wav", "* Мне больше не нужно улыбаться.": "v/298.wav", "* Странно. Я думал, будет страшно.": "v/299.wav", "* «Будет. Но можно».": "v/300.wav", "Осколок тёплый, как свет из окна.": "v/301.wav", "* Знаешь... я ведь правда хотел,\n* чтобы всем было хорошо.": "v/302.wav", "Свет гаснет.\nВпервые становится честно темно.": "v/303.wav", "* Сколько прошло?": "v/304.wav", "* «Неважно».": "v/305.wav", "* Впервые... мне не нужно знать.": "v/306.wav", "Осколок тикает. Ты кладёшь его в карман,\nи он замолкает.": "v/307.wav", "* Всё когда-нибудь останавливается.": "v/308.wav", "Циферблат трескается.\nТеперь ничто не считает, сколько ты здесь.": "v/309.wav", "* Все уходят, понимаешь? Все.": "v/310.wav", "* «Я ещё здесь».": "v/311.wav", "* ...да. Пока что.": "v/312.wav", "Осколок острый, как осколок стекла.\nТы держишь его осторожно.": "v/313.wav", "* Я же говорил. Я всегда говорил.": "v/314.wav", "Он улыбается до последнего.\nТебе кажется, что это не победа.": "v/315.wav", "* Ты оставляешь меня такой.": "v/316.wav", "* Разбитой. Живой. Не целой.": "v/317.wav", "* «Целое — не всегда живое».": "v/318.wav", "* ...хорошо. Тогда я побуду здесь.": "v/319.wav", "* Вот и всё. Ты собрал меня.": "v/320.wav", "* Чувствуешь? Мир стал тише.\n* Он всегда так делает, когда его заканчивают.": "v/321.wav", "* ГОРИ!": "v/322.wav", "* СТОЙ И ГОРИ!": "v/323.wav", "* ВСЁ ДОЛЖНО СГОРЕТЬ!": "v/324.wav", "* БЕГИ, ЕСЛИ СМОЖЕШЬ!": "v/325.wav", "* ТЫ НЕ ДОЛЖЕН БЫЛ МЕНЯ НАЙТИ.": "v/326.wav", "* НАЧНЁМ. НЕЛЬЗЯ? НАЧНЁМ.": "v/327.wav", "* ПОМНИШЬ ЭТО? Я ПОМНЮ.": "v/328.wav", "* ПРАВИЛА СЛОМАНЫ.": "v/329.wav", "* А ТЕПЕРЬ ВСЁ СРАЗУ.": "v/330.wav", "* НУ ДАВАЙ! ДОБИВАЙ!": "v/331.wav"};</script>
+<script>
+"use strict";
+/* ============================================================
+   SOUL COLLAPSE  —  core: constants, utils, save, input, audio
+   Single-file offline game. No dependencies.
+   ============================================================ */
+
+var W = 480, H = 854;
+
+/* ---------- tiny math / helpers ---------- */
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function irnd(a, b) { return Math.floor(a + Math.random() * (b - a + 1)); }
+function choice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function dist(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return Math.sqrt(dx * dx + dy * dy); }
+function ease(t) { return t * t * (3 - 2 * t); }
+function nowMs() { return (window.performance && performance.now) ? performance.now() : +new Date(); }
+function pad(n, len) { var s = "" + n; while (s.length < len) s = "0" + s; return s; }
+
+/* rect hit helper: [x,y,w,h] */
+function inRect(px, py, r) {
+  return px >= r[0] && px <= r[0] + r[2] && py >= r[1] && py <= r[1] + r[3];
+}
+
+/* ---------- global game state ---------- */
+var G = {
+  scene: null,
+  sceneName: "",
+  nextScene: null,
+  t: 0,
+  dt: 0,
+  shake: 0,
+  fade: 0,          // 0..1 black overlay
+  fadeDir: 0,       // -1 fade in, +1 fade out
+  fadeCb: null,
+  particles: [],
+  seenScenes: {},
+  lastError: "",
+  muted: false
+};
+
+/* ============================================================
+   SAVE  — localStorage JSON, corruption tolerant, 3 backups
+   ============================================================ */
+var SAVE_KEY = "soulcollapse.save.v1";
+var SAVE_BACKUP = "soulcollapse.save.bak";
+
+/* difficulty: hp/dmg are multipliers, speed scales bullet velocity,
+   mercy is the boss-HP fraction at which sparing becomes possible */
+var DIFFS = {
+  easy: { id: "easy", name: "EASY", hp: 0.85, dmg: 0.6, speed: 0.9, mercy: 0.42 },
+  normal: { id: "normal", name: "NORMAL", hp: 1, dmg: 1, speed: 1, mercy: 0.32 },
+  hard: { id: "hard", name: "HARD", hp: 1.2, dmg: 1.35, speed: 1.12, mercy: 0.24 }
+};
+var DIFF_ORDER = ["easy", "normal", "hard"];
+function diffNow() {
+  return DIFFS.normal;   // difficulty selection removed: always normal
+}
+/* deterministic "voice" pitch per speaker, so each boss sounds like itself */
+function voiceHz(who) {
+  var s = String(who || "narr");
+  var h = 0;
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000;
+  if (s === "YOU" || s === "ТЫ") return 320;
+  if (s === "narr") return 0;
+  return 120 + (h % 9) * 26;
+}
+
+function defaultSave() {
+  return {
+    version: 1,
+    unlocked: 0,               // highest boss index unlocked (0..10, 10 = core, 11 = error)
+    defeated: {},              // id -> true (hp brought to 0)
+    spared: {},                // id -> true
+    killed: {},                // id -> true
+    acts: {},                  // id -> {actId:true}
+    ended: { mercy: false, genocide: false, neutral: false, error: false },
+    items: { cookie: 3, tea: 2, candy: 1 },
+    route: "none",
+    secrets: { error: false, hints: 0 },
+    settings: { music: 0.55, sfx: 0.8, difficulty: "easy", shake: true, control: "smart", voice: true },
+    stats: { totalActs: 0, runs: 0, deaths: 0 }
+  };
+}
+
+var Save = {
+  data: null,
+  ok: true,
+  storageOK: true,
+  load: function () {
+    // storage may be unavailable when the file is opened from file://
+    try {
+      localStorage.setItem("soulcollapse.probe", "1");
+      localStorage.removeItem("soulcollapse.probe");
+      this.storageOK = true;
+    } catch (e) { this.storageOK = false; }
+    var raw = null, bak = null;
+    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { }
+    try { bak = localStorage.getItem(SAVE_BACKUP); } catch (e) { }
+    var parsed = null;
+    if (raw) { try { parsed = JSON.parse(raw); } catch (e) { parsed = null; } }
+    if (!parsed && bak) { try { parsed = JSON.parse(bak); } catch (e) { parsed = null; } }
+    var d = defaultSave();
+    if (parsed && typeof parsed === "object" && parsed.version === 1) {
+      d = this.merge(d, parsed);
+      this.ok = true;
+    } else if (raw || bak) {
+      this.ok = false; // corrupted, started fresh
+    }
+    this.data = d;
+    this.write();
+    return d;
+  },
+  merge: function (base, incoming) {
+    for (var k in incoming) {
+      if (!Object.prototype.hasOwnProperty.call(incoming, k)) continue;
+      var v = incoming[k];
+      if (v && typeof v === "object" && !Array.isArray(v) && base[k] && typeof base[k] === "object") {
+        base[k] = this.merge(base[k], v);
+      } else if (v !== undefined && v !== null) {
+        base[k] = v;
+      }
+    }
+    return base;
+  },
+  write: function () {
+    if (!this.data) return;
+    try {
+      var s = JSON.stringify(this.data);
+      localStorage.setItem(SAVE_KEY, s);
+      localStorage.setItem(SAVE_BACKUP, s);
+      this.ok = true;
+      this.storageOK = true;
+    } catch (e) { this.storageOK = false; }
+  },
+  reset: function () {
+    this.data = defaultSave();
+    this.write();
+  },
+  hasProgress: function () {
+    var d = this.data;
+    if (!d) return false;
+    if (d.unlocked > 0) return true;
+    for (var k in d.defeated) if (d.defeated[k]) return true;
+    for (var k2 in d.spared) if (d.spared[k2]) return true;
+    return false;
+  }
+};
+
+/* ============================================================
+   AUDIO — procedural chiptune + sfx (WebAudio), offline
+   ============================================================ */
+var Audio2 = {
+  ctx: null,
+  master: null,
+  musicGain: null,
+  sfxGain: null,
+  started: false,
+  themeId: null,
+  timer: null,
+  step: 0,
+  nextStepTime: 0,
+  bpm: 120,
+  swing: 0,
+  voices: null,
+  noiseBuf: null,
+
+  init: function () {
+    if (this.ctx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.9;
+      this.master.connect(this.ctx.destination);
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.connect(this.master);
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.connect(this.master);
+      this.applyVolumes();
+      // noise buffer for drums
+      var len = Math.floor(this.ctx.sampleRate * 0.4);
+      var buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      var ch = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      this.noiseBuf = buf;
+    } catch (e) { this.ctx = null; }
+  },
+  resume: function () {
+    this.init();
+    if (!this.ctx) return;
+    var wasSuspended = this.ctx.state === "suspended";
+    if (wasSuspended) this.ctx.resume();
+    // re-anchor the sequencer only when it was actually asleep: nothing was
+    // scheduled during that time, and a stale anchor would dump a burst of
+    // notes on the first tap
+    if (wasSuspended && this.themeId) this.nextStepTime = this.ctx.currentTime + 0.12;
+    this.started = true;
+  },
+  applyVolumes: function () {
+    if (!this.ctx || !Save.data) return;
+    var s = Save.data.settings;
+    this.musicGain.gain.value = s.music * 0.55;
+    this.sfxGain.gain.value = s.sfx * 0.75;
+  },
+
+  /* ---- primitive voices ---- */
+  tone: function (freq, dur, type, vol, dest, slideTo) {
+    if (!this.ctx) return;
+    var t = this.ctx.currentTime;
+    var o = this.ctx.createOscillator();
+    var g = this.ctx.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0005, vol), t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || this.sfxGain);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise: function (dur, vol, hp) {
+    if (!this.ctx || !this.noiseBuf) return;
+    var t = this.ctx.currentTime;
+    var src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    var g = this.ctx.createGain();
+    var f = this.ctx.createBiquadFilter();
+    f.type = "highpass"; f.frequency.value = hp || 2000;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.sfxGain);
+    src.start(t); src.stop(t + dur);
+  },
+
+  sfx: function (name) {
+    if (!this.ctx || this.ctx.state !== "running") return;
+    var v = Save.data ? Save.data.settings.sfx : 0.8;
+    switch (name) {
+      case "move": this.tone(520, 0.05, "square", 0.10 * v); break;
+      case "select": this.tone(660, 0.07, "square", 0.14 * v, null, 880); break;
+      case "confirm": this.tone(440, 0.09, "square", 0.14 * v); this.tone(880, 0.12, "square", 0.10 * v); break;
+      case "back": this.tone(300, 0.09, "square", 0.12 * v, null, 180); break;
+      case "hit": this.noise(0.10, 0.30 * v, 800); this.tone(140, 0.12, "sawtooth", 0.22 * v, null, 60); break;
+      case "crit": this.noise(0.2, 0.4 * v, 500); this.tone(220, 0.25, "square", 0.25 * v, null, 55); break;
+      case "hurt": this.tone(180, 0.22, "square", 0.30 * v, null, 70); this.noise(0.14, 0.2 * v, 900); break;
+      case "heal": [523, 659, 784].forEach(function (f, i) { setTimeout(function () { Audio2.tone(f, 0.16, "triangle", 0.16 * v); }, i * 70); }); break;
+      case "shoot": this.tone(900, 0.06, "square", 0.08 * v, null, 500); break;
+      case "spare": [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { Audio2.tone(f, 0.4, "sine", 0.16 * v); }, i * 110); }); break;
+      case "death": this.noise(0.7, 0.3 * v, 200); this.tone(120, 0.8, "sawtooth", 0.22 * v, null, 40); break;
+      case "glitch": for (var i = 0; i < 5; i++) this.tone(irnd(80, 1400), 0.05, "square", 0.09 * v); break;
+      case "warn": this.tone(880, 0.10, "triangle", 0.10 * v); break;
+      case "text": this.tone(1200, 0.02, "square", 0.03 * v); break;
+    }
+  },
+
+  /* 8-bit "voice": a short formant-ish blip, one per spoken chunk */
+  voice: function (hz) {
+    if (!this.ctx || this.ctx.state !== "running") return;
+    if (!Save.data || Save.data.settings.voice === false) return;
+    var v = Save.data.settings.sfx;
+    var t = this.ctx.currentTime;
+    var o = this.ctx.createOscillator();
+    var g = this.ctx.createGain();
+    var f = this.ctx.createBiquadFilter();
+    o.type = "square";
+    o.frequency.setValueAtTime(hz, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(60, hz * 0.68), t + 0.062);
+    f.type = "bandpass";
+    f.frequency.value = hz * 2.2;
+    f.Q.value = 5;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.09 * v, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+    o.connect(f); f.connect(g); g.connect(this.sfxGain);
+    o.start(t); o.stop(t + 0.085);
+  },
+
+  /* ---- spoken lines: pre-rendered 8-bit clips (VOICE_CLIPS, key = exact text) ---- */
+  clipBuf: {},
+  clipPending: {},
+  clipSrc: null,
+  preloading: false,
+  rateFor: function (who) {
+    var s = String(who || "");
+    if (!s || s === "narr") return 1.0;
+    if (s === "YOU" || s === "ТЫ") return 1.2;
+    return 0.8 + ((voiceHz(s) - 120) / 232) * 0.45;
+  },
+  loadClip: function (key, done) {
+    var self = this;
+    if (!this.ctx || this.clipBuf[key] || this.clipPending[key] || !VOICE_FILES[key]) { if (done) done(); return; }
+    this.clipPending[key] = true;
+    this.fetchDecode(VOICE_FILES[key], function (buf) {
+      if (buf) self.clipBuf[key] = buf;
+      delete self.clipPending[key];
+      if (done) done();
+    });
+  },
+  /* fetch an audio file from the game folder and decode it; buf is null if the file cannot be loaded (e.g. opened from file://) */
+  fetchDecode: function (url, done) {
+    var self = this;
+    try {
+      fetch(url).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.arrayBuffer();
+      }).then(function (ab) {
+        self.ctx.decodeAudioData(ab, function (buf) { done(buf); }, function () { done(null); });
+      }).catch(function () { done(null); });
+    } catch (e) { done(null); }
+  },
+  preloadClips: function () {
+    if (this.preloading || !this.ctx) return;
+    this.preloading = true;
+    var self = this, keys = Object.keys(VOICE_CLIPS), i = 0;
+    (function next() {
+      if (i >= keys.length) return;
+      self.loadClip(keys[i++], function () { setTimeout(next, 0); });
+    })();
+  },
+  /* returns true if a spoken clip was started; false means the caller should use the blip voice */
+  speak: function (text, who) {
+    if (!this.ctx || this.ctx.state !== "running") return false;
+    if (!Save.data || Save.data.settings.voice === false) return false;
+    var buf = this.clipBuf[text];
+    if (!buf) { if (VOICE_FILES[text]) this.loadClip(text); return false; }
+    if (this.clipSrc) { try { this.clipSrc.stop(); } catch (e) {} }
+    var src = this.ctx.createBufferSource();
+    var g = this.ctx.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = this.rateFor(who);
+    g.gain.value = 0.9;
+    src.connect(g); g.connect(this.sfxGain);
+    src.start();
+    this.clipSrc = src;
+    return true;
+  },
+
+  /* ---- battle track: one pre-rendered 8-bit loop (BATTLE_TRACK) ---- */
+  trackBufs: {},
+  trackSrc: null,
+  trackToken: null,
+  playTrack: function (key, fallback) {
+    this.init();
+    if (!this.ctx || !TRACK_FILES[key]) return false;
+    this.stopMusic();
+    var token = this.trackToken = {};
+    var self = this;
+    var go = function (buf) {
+      if (self.trackToken !== token) return;
+      if (!buf) { self.trackToken = null; if (fallback) self.playMusic(fallback); return; }
+      self.stopTrack();
+      var src = self.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(self.musicGain);
+      src.start();
+      self.trackSrc = src;
+    };
+    if (this.trackBufs[key]) go(this.trackBufs[key]);
+    else this.decodeTrack(key, go);
+    return true;
+  },
+  decodeTrack: function (key, done) {
+    var self = this;
+    this.fetchDecode(TRACK_FILES[key], function (buf) { if (buf) self.trackBufs[key] = buf; done(buf); });
+  },
+  stopClip: function () {
+    if (this.clipSrc) { try { this.clipSrc.stop(); } catch (e) {} this.clipSrc = null; }
+  },
+  stopTrack: function () {
+    if (this.trackSrc) { try { this.trackSrc.stop(); } catch (e) {} this.trackSrc = null; }
+  },
+
+  /* ---- music themes ---- */
+  THEMES: {
+    menu: { bpm: 88, root: 57, scale: [0, 3, 5, 7, 10], lead: "square", pad: "triangle", bassSteps: [0, null, 0, null, 3, null, 3, null, 0, null, 0, null, 5, null, 4, null], leadSteps: [12, null, 15, null, 19, null, 17, 15, 12, null, 10, null, 12, null, null, null], hat: 0 },
+    null: { bpm: 74, root: 50, scale: [0, 2, 3, 7, 8], lead: "triangle", pad: "sine", bassSteps: [0, null, null, 0, null, null, 0, null, -2, null, null, -2, null, null, -2, null], leadSteps: [12, null, null, 15, null, null, 14, null, null, null, 10, null, null, null, null, null], hat: 0 },
+    rage: { bpm: 158, root: 40, scale: [0, 3, 5, 6, 7, 10], lead: "sawtooth", pad: "square", bassSteps: [0, 0, 7, 0, 0, 3, 0, 6, 0, 0, 7, 0, 10, 7, 3, 0], leadSteps: [0, 12, 0, 15, 0, 12, 10, 12, 0, 13, 0, 12, 10, 7, 5, 3], hat: 1 },
+    grief: { bpm: 66, root: 45, scale: [0, 2, 3, 5, 7, 8, 10], lead: "sine", pad: "triangle", bassSteps: [0, null, null, null, 3, null, null, null, 5, null, null, null, 3, null, null, null], leadSteps: [12, null, 13, null, 15, null, null, 12, null, 10, null, null, 8, null, null, null], hat: 0 },
+    control: { bpm: 128, root: 44, scale: [0, 1, 5, 6, 8], lead: "square", pad: "sawtooth", bassSteps: [0, null, 0, null, 0, null, 0, null, 1, null, 1, null, 1, null, 1, null], leadSteps: [0, null, 6, null, 12, null, 6, null, 0, null, 5, null, 11, null, 5, null], hat: 1 },
+    ego: { bpm: 120, root: 48, scale: [0, 4, 7, 11, 12], lead: "triangle", pad: "square", bassSteps: [0, null, 7, null, 0, null, 7, null, 4, null, 11, null, 4, null, 11, null], leadSteps: [24, 19, 16, 12, 24, 19, 16, 12, 26, 19, 14, 12, 26, 19, 14, 12], hat: 0 },
+    decay: { bpm: 70, root: 41, scale: [0, 1, 3, 6, 7, 10], lead: "sawtooth", pad: "triangle", bassSteps: [0, null, null, 6, null, null, 3, null, 0, null, null, 6, null, null, 1, null], leadSteps: [12, null, 12, 13, null, 12, null, 10, null, 8, null, 7, null, null, 6, null], hat: 0 },
+    bliss: { bpm: 144, root: 55, scale: [0, 2, 4, 7, 9, 11], lead: "triangle", pad: "sine", bassSteps: [0, 0, 4, 0, 7, 0, 4, 0, 0, 0, 4, 0, 9, 0, 7, 0], leadSteps: [12, 16, 19, 16, 24, 19, 16, 19, 12, 16, 19, 16, 26, 24, 19, 16], hat: 1 },
+    time: { bpm: 96, root: 47, scale: [0, 2, 4, 5, 7, 9, 11], lead: "sine", pad: "triangle", bassSteps: [0, null, 0, null, 7, null, 7, null, 5, null, 5, null, 3, null, 3, null], leadSteps: [12, 14, 16, 19, null, 16, 14, 12, 7, 9, 11, 14, null, 11, 9, 7], hat: 0 },
+    betrayal: { bpm: 112, root: 43, scale: [0, 1, 4, 6, 8, 11], lead: "square", pad: "sawtooth", bassSteps: [0, null, 6, null, 5, null, 0, null, 0, null, 6, null, 11, null, 8, null], leadSteps: [12, null, 13, 12, null, 8, null, 6, 13, null, 12, null, 8, 6, null, null], hat: 1 },
+    core: { bpm: 132, root: 38, scale: [0, 3, 5, 7, 8, 11], lead: "sawtooth", pad: "square", bassSteps: [0, 0, 5, 0, 3, 0, 7, 0, 0, 0, 5, 0, 8, 7, 5, 3], leadSteps: [12, 15, 17, 19, 24, 19, 17, 15, 12, 15, 17, 19, 22, 19, 17, 15], hat: 1 },
+    error: { bpm: 174, root: 36, scale: [0, 1, 2, 6, 7, 11], lead: "square", pad: "sawtooth", bassSteps: [0, 1, 0, 6, 0, 2, 7, 0, 0, 1, 6, 0, 7, 2, 0, 6], leadSteps: [0, 1, 6, 13, 12, 7, 18, 1, 0, 13, 6, 24, 1, 18, 7, 13], hat: 1 },
+    endingMercy: { bpm: 84, root: 52, scale: [0, 2, 4, 7, 9], lead: "sine", pad: "triangle", bassSteps: [0, null, null, null, 7, null, null, null, 5, null, null, null, 4, null, null, null], leadSteps: [12, null, 16, 19, null, 16, null, 12, null, 14, 16, null, 19, null, null, null], hat: 0 },
+    endingGenocide: { bpm: 58, root: 33, scale: [0, 1, 3, 6, 8], lead: "sawtooth", pad: "sine", bassSteps: [0, null, null, null, null, null, 0, null, 1, null, null, null, null, null, 1, null], leadSteps: [12, null, null, null, 13, null, null, null, 12, null, null, 8, null, null, null, null], hat: 0 },
+    endingNeutral: { bpm: 76, root: 49, scale: [0, 2, 3, 7, 10], lead: "triangle", pad: "sine", bassSteps: [0, null, 3, null, 0, null, 3, null, -2, null, 3, null, -2, null, 3, null], leadSteps: [12, null, 14, null, 15, null, 12, null, null, 10, null, null, 8, null, null, null], hat: 0 },
+    endingError: { bpm: 100, root: 34, scale: [0, 1, 2, 5, 11], lead: "square", pad: "sawtooth", bassSteps: [0, 5, 1, 6, 0, 5, 2, 7, 0, 6, 1, 5, 0, 7, 2, 6], leadSteps: [0, 12, 1, 13, 6, 18, 2, 14, 0, 24, 1, 13, 7, 19, 2, 15], hat: 1 }
+  },
+
+  playMusic: function (id) {
+    this.init();
+    if (!this.ctx) return;
+    if (this.themeId === id && this.timer) return;
+    this.stopMusic();
+    var th = this.THEMES[id] || this.THEMES.menu;
+    this.themeId = id;
+    this.bpm = th.bpm;
+    this.cur = th;
+    this.step = 0;
+    this.nextStepTime = this.ctx.currentTime + 0.12;
+    var self = this;
+    this.timer = setInterval(function () { self.schedule(); }, 40);
+  },
+  stopMusic: function () {
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    this.themeId = null;
+    this.trackToken = null;
+    this.stopTrack();
+  },
+  midi: function (n) { return 440 * Math.pow(2, (n - 69) / 12); },
+  schedule: function () {
+    if (!this.ctx || !this.cur) return;
+    if (this.ctx.state !== "running") return;
+    var th = this.cur;
+    var spb = 60 / th.bpm / 4; // 16th note
+    var horizon = this.ctx.currentTime + 0.25;
+    var guard = 0;
+    while (this.nextStepTime < horizon && guard++ < 64) {
+      this.playStep(th, this.step, this.nextStepTime, spb);
+      this.nextStepTime += spb;
+      this.step = (this.step + 1) % 16;
+    }
+  },
+  playStep: function (th, step, when, spb) {
+    var ctx = this.ctx;
+    var rootMidi = th.root;
+    var scale = th.scale;
+    function noteToFreq(semi) {
+      var oct = Math.floor(semi / 12);
+      var deg = ((semi % 12) + 12) % 12;
+      var idx = deg % scale.length;
+      var o = (deg >= 12 ? 1 : 0);
+      return 440 * Math.pow(2, ((rootMidi + scale[idx] + oct * 12 + o * 0) - 69) / 12);
+    }
+    var bs = th.bassSteps[step];
+    if (bs !== null && bs !== undefined) {
+      var f = 440 * Math.pow(2, ((rootMidi + bs) - 69) / 12) / 2;
+      this.mNote(f, spb * 3.2, "triangle", 0.18, when);
+    }
+    var ls = th.leadSteps[step];
+    if (ls !== null && ls !== undefined) {
+      var f2 = 440 * Math.pow(2, ((rootMidi + ls) - 69) / 12);
+      this.mNote(f2, spb * 1.6, th.lead, 0.085, when);
+      if (th.pad === "square") this.mNote(f2 * 1.005, spb * 1.4, th.pad, 0.03, when + 0.01);
+    }
+    if (th.hat) {
+      if (step % 4 === 0) this.mNoise(0.05, 0.10, 3000, when);
+      if (step % 8 === 4) this.mNoise(0.09, 0.13, 1200, when);
+    }
+  },
+  mNote: function (freq, dur, type, vol, when) {
+    if (!this.ctx) return;
+    var o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(vol, when + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(this.musicGain);
+    o.start(when); o.stop(when + dur + 0.02);
+  },
+  mNoise: function (dur, vol, hp, when) {
+    if (!this.ctx || !this.noiseBuf) return;
+    var src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    var g = this.ctx.createGain();
+    var f = this.ctx.createBiquadFilter();
+    f.type = "highpass"; f.frequency.value = hp;
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    src.connect(f); f.connect(g); g.connect(this.musicGain);
+    src.start(when); src.stop(when + dur);
+  }
+};
+
+/* ============================================================
+   INPUT — multitouch, canvas coordinate mapping
+   ============================================================ */
+var canvas = null, ctx = null;
+
+var Input = {
+  pointers: {},       // id -> {x, y, down:true}
+  downQueue: [],      // this frame's new presses
+  upQueue: [],
+  drag: null,         // soul drag pointer id
+  scale: 1,
+  offsetX: 0,
+  offsetY: 0,
+
+  init: function (cv) {
+    canvas = cv;
+    ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    var self = this;
+
+    function pos(e) {
+      var r = canvas.getBoundingClientRect();
+      var px = (e.clientX - r.left) / (r.width / W);
+      var py = (e.clientY - r.top) / (r.height / H);
+      return { x: px, y: py };
+    }
+    canvas.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      var p = pos(e);
+      self.pointers[e.pointerId] = { x: p.x, y: p.y };
+      self.downQueue.push({ id: e.pointerId, x: p.x, y: p.y });
+      Audio2.resume();
+      if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) { } }
+    }, { passive: false });
+    canvas.addEventListener("pointermove", function (e) {
+      var p = pos(e);
+      if (self.pointers[e.pointerId]) { self.pointers[e.pointerId].x = p.x; self.pointers[e.pointerId].y = p.y; }
+    }, { passive: false });
+    function release(e) {
+      var p = pos(e);
+      var el = self.pointers[e.pointerId];
+      if (el) { self.upQueue.push({ id: e.pointerId, x: p.x, y: p.y }); }
+      delete self.pointers[e.pointerId];
+      if (self.drag === e.pointerId) self.drag = null;
+    }
+    canvas.addEventListener("pointerup", function (e) { e.preventDefault(); release(e); }, { passive: false });
+    canvas.addEventListener("pointercancel", function (e) { release(e); }, { passive: false });
+    canvas.addEventListener("pointerleave", function (e) { release(e); }, { passive: false });
+    canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  },
+
+  firstDown: function () { return this.downQueue.length ? this.downQueue[0] : null; },
+  clear: function () { this.downQueue.length = 0; this.upQueue.length = 0; }
+};
+
+/* ============================================================
+   PARTICLES
+   ============================================================ */
+var FX = {
+  spawn: function (x, y, n, opt) {
+    opt = opt || {};
+    for (var i = 0; i < n; i++) {
+      var a = opt.angle !== undefined ? opt.angle + rnd(-(opt.spread || 6.28), (opt.spread || 6.28)) : rnd(0, 6.283);
+      var sp = rnd(opt.spdMin || 20, opt.spdMax || 110);
+      G.particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: rnd(0.25, opt.life || 0.7), max: opt.life || 0.7,
+        size: opt.size || rnd(1, 3),
+        color: opt.color || "#ffffff",
+        grav: opt.grav || 0,
+        drag: opt.drag === undefined ? 2.0 : opt.drag
+      });
+    }
+  },
+  text: function (x, y, txt, color) {
+    G.particles.push({ txt: txt, x: x, y: y, vx: 0, vy: -26, life: 0.9, max: 0.9, color: color || "#fff", size: 12, drag: 0, grav: 0 });
+  },
+  update: function (dt) {
+    for (var i = G.particles.length - 1; i >= 0; i--) {
+      var p = G.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { G.particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += p.grav * dt;
+      if (p.drag) {
+        var k = Math.max(0, 1 - p.drag * dt);
+        p.vx *= k; p.vy *= k;
+      }
+    }
+  },
+  draw: function (c) {
+    for (var i = 0; i < G.particles.length; i++) {
+      var p = G.particles[i];
+      var a = clamp(p.life / p.max, 0, 1);
+      c.globalAlpha = a;
+      if (p.txt) {
+        c.fillStyle = p.color;
+        c.font = "bold " + p.size + "px monospace";
+        c.textAlign = "center";
+        c.fillText(p.txt, p.x, p.y);
+      } else {
+        c.fillStyle = p.color;
+        var s = Math.max(1, p.size * (0.4 + a * 0.6));
+        c.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), Math.round(s), Math.round(s));
+      }
+    }
+    c.globalAlpha = 1;
+  },
+  clear: function () { G.particles.length = 0; }
+};
+
+/* ============================================================
+   DRAW HELPERS
+   ============================================================ */
+function txt(c, str, x, y, size, color, align, bold) {
+  c.fillStyle = color || "#fff";
+  c.font = (bold ? "bold " : "") + size + "px \"Courier New\", monospace";
+  c.textAlign = align || "left";
+  c.textBaseline = "alphabetic";
+  c.fillText(str, Math.round(x), Math.round(y));
+}
+function frame(c, x, y, w, h, color, lw) {
+  c.strokeStyle = color || "#fff";
+  c.lineWidth = lw || 2;
+  c.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(w), Math.round(h));
+}
+function box(c, x, y, w, h, fill) {
+  c.fillStyle = fill;
+  c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+function wrapText(c, text, maxW, size) {
+  c.font = size + "px \"Courier New\", monospace";
+  var out = [];
+  var paras = String(text).split("\n");
+  for (var p = 0; p < paras.length; p++) {
+    var words = paras[p].split(" ");
+    var cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? cur + " " + words[i] : words[i];
+      var mw = 0;
+      try { mw = c.measureText(test).width; } catch (e) { mw = test.length * size * 0.6; }
+      if (mw > maxW && cur) { out.push(cur); cur = words[i]; }
+      else cur = test;
+    }
+    out.push(cur);
+  }
+  return out;
+}
+function hpBar(c, x, y, w, h, ratio, col, bg) {
+  box(c, x, y, w, h, bg || "#1a1a24");
+  if (ratio > 0) box(c, x, y, Math.round(w * clamp(ratio, 0, 1)), h, col);
+  frame(c, x - 1, y - 1, w + 2, h + 2, "#ffffff", 1);
+}
+/* ============================================================
+   ART — hand-authored pixel sprites, soul, backgrounds
+   ============================================================ */
+
+function makeSprite(rows, palette, scale) {
+  scale = scale || 1;
+  var w = 0;
+  for (var i = 0; i < rows.length; i++) w = Math.max(w, rows[i].length);
+  var cv = document.createElement("canvas");
+  cv.width = w * scale; cv.height = rows.length * scale;
+  var c = cv.getContext("2d");
+  c.imageSmoothingEnabled = false;
+  for (var y = 0; y < rows.length; y++) {
+    for (var x = 0; x < rows[y].length; x++) {
+      var ch = rows[y][x];
+      if (ch === "." || ch === " ") continue;
+      var col = palette[ch];
+      if (!col) continue;
+      c.fillStyle = col;
+      c.fillRect(x * scale, y * scale, scale, scale);
+    }
+  }
+  return cv;
+}
+function tintSprite(src, color, alpha) {
+  var cv = document.createElement("canvas");
+  cv.width = src.width; cv.height = src.height;
+  var c = cv.getContext("2d");
+  c.drawImage(src, 0, 0);
+  c.globalCompositeOperation = "source-in";
+  c.globalAlpha = alpha === undefined ? 1 : alpha;
+  c.fillStyle = color;
+  c.fillRect(0, 0, cv.width, cv.height);
+  return cv;
+}
+
+/* ------------- BOSS PIXEL ART (24x24) ------------- */
+
+var ART = {};
+
+ART.null = {
+  pal: { "1": "#101724", "2": "#26364e", "3": "#40597c", "4": "#8fa8c8", "0": "#04060a" },
+  rows: [
+    "........................",
+    ".........111111.........",
+    ".......1122222211.......",
+    "......1122222222211.....",
+    ".....112222222222211....",
+    ".....112223333322211....",
+    ".....112230000322211....",
+    ".....112230000322211....",
+    ".....112230000322211....",
+    ".....112223333322211....",
+    ".....112222222222211....",
+    "......1122222222211.....",
+    "......1122222222211.....",
+    "......1132222223211.....",
+    ".....1123322222332211...",
+    ".....1122332222332211...",
+    "......11223333332211....",
+    "......11222222222211....",
+    "......11222211222211....",
+    "......112211..112211....",
+    "......1121....1.211.....",
+    ".....1111......1111.....",
+    "........................",
+    "........................"
+  ]
+};
+
+ART.rage = {
+  pal: { "1": "#2a0603", "2": "#b0341f", "3": "#e2661f", "4": "#f3c22b", "0": "#120202" },
+  rows: [
+    "....4......4......4.....",
+    "...444....444....444....",
+    "...434...44344...434....",
+    "....4.4..4.4.4..4.4.....",
+    ".....4433443344.4.......",
+    "......44333334444.......",
+    ".....4443333333444......",
+    "....444433333333444.....",
+    "...4444033333304444.....",
+    "...44403333333304444....",
+    "...44403333333304444....",
+    "...44443333333334444....",
+    "....4444333333333444....",
+    ".....444433333333444....",
+    ".....244443333334422....",
+    ".....224444333344422....",
+    "......2244444444422.....",
+    "......2224444444222.....",
+    ".......2224444422.2.....",
+    ".......2222444442.2.....",
+    "........222244422..2....",
+    ".........2222242...2....",
+    "..........222222...2....",
+    "...........22..2........"
+  ]
+};
+
+ART.grief = {
+  pal: { "1": "#0b1424", "2": "#1f3a5c", "3": "#3f6b96", "4": "#a9d6ef", "0": "#05101c" },
+  rows: [
+    "..........1111..........",
+    "........11222211........",
+    ".......1122222221.......",
+    "......112222222211......",
+    "......1122333222 1......",
+    "......112034302221......",
+    "......112000002221......",
+    "......112034302221......",
+    "......112233322221......",
+    ".......11222222211......",
+    ".......11222222211......",
+    "......1122222222211.....",
+    ".....112222222222211....",
+    ".....112222233322211....",
+    ".....112222333322211....",
+    "....11222223333222211...",
+    "....11222222333222211...",
+    "....11222222222222211...",
+    "....11222222222222211...",
+    ".....112222222222211....",
+    "......1122222222211.....",
+    ".......1122222221.4.....",
+    "........11222211..4.....",
+    ".........111111...4....."
+  ]
+};
+
+ART.control = {
+  pal: { "1": "#0a1420", "2": "#2d4a5e", "3": "#79c7d6", "4": "#dff7ff", "0": "#030a10" },
+  rows: [
+    "......1..........1......",
+    "......1..........1......",
+    "...111111111111111111...",
+    "...122222222222222221...",
+    "...123333333333333321...",
+    "...123000111100033321...",
+    "...123000111100033321...",
+    "...123000111100033321...",
+    "...123000111100033321...",
+    "...123333333333333321...",
+    "...122222233332222221...",
+    "...123333333333333321...",
+    "...123444444444444321...",
+    "....1233333333333321....",
+    "....1230000000003321....",
+    "....1230111111103321....",
+    "....1230111111103321....",
+    "....1230000000003321....",
+    "....1233333333333321....",
+    ".....12333333333321.....",
+    "..1..12333333333321..1..",
+    ".1...12333333333321...1.",
+    "1....12333333333321....1",
+    ".....11111111111111....."
+  ]
+};
+
+ART.ego = {
+  pal: { "1": "#2a2010", "2": "#c9a227", "3": "#f5e6a8", "4": "#fffdf2", "0": "#1a1206" },
+  rows: [
+    "........44444444........",
+    "......44........44......",
+    "....44............44....",
+    "...4................4...",
+    "..1..................1..",
+    "..1....1111111111....1..",
+    "..1..11222222222211..1..",
+    "..1.1122333333332211.1..",
+    "..1.1123300000033211.1..",
+    "..1.1123001100003321.1..",
+    "..1.1123001100003321.1..",
+    "..1.1122333333332211.1..",
+    "..1.1122222222222211.1..",
+    "..1.1122333333332211.1..",
+    "..1.1122222222222211.1..",
+    "..1..11222222222211..1..",
+    "..1...112222222211...1..",
+    "..1....1122222211....1..",
+    "...1....11222211....1...",
+    "....11...112211..111....",
+    "......1111111111........",
+    "........1....1..........",
+    ".......1......1.........",
+    "......1........1........"
+  ]
+};
+
+ART.decay = {
+  pal: { "1": "#14180c", "2": "#3d4a22", "3": "#6d7a3a", "4": "#a3b06a", "0": "#080a04" },
+  rows: [
+    "........................",
+    "........1111111.........",
+    "......112222222 11......",
+    ".....1122223332221......",
+    "....112223333332221.....",
+    "....112233033033221.....",
+    "....112230033003221.....",
+    "....112233033033221.....",
+    "....112223333332221.....",
+    ".....1122222222221......",
+    "....1122222222222211....",
+    "...112223333322222211...",
+    "...112243333342222211...",
+    "...112244444442222211...",
+    "...112234444322222211...",
+    "...112223333222222211...",
+    "...112222222222222 11...",
+    "...112222332222222211...",
+    "....112223322222221.....",
+    ".....11222222222211.....",
+    "......112222222211......",
+    ".....4.1122222211.4.....",
+    "....44..11222211..44....",
+    "...4.....111111....4...."
+  ]
+};
+
+ART.bliss = {
+  pal: { "1": "#4a2a12", "2": "#e88aa8", "3": "#ffd9e4", "4": "#fff6b0", "0": "#2a1018" },
+  rows: [
+    "....4......4......4.....",
+    "...444....444....444....",
+    "....4......4......4.....",
+    "........44444444........",
+    "......442222222244......",
+    "....4422222222222244....",
+    "...422222222222222224...",
+    "..42222222222222222224..",
+    "..42220002222000222224..",
+    "..42220002222000222224..",
+    "..42222222222222222224..",
+    "..42223333333333222224..",
+    "..42222333333332222224..",
+    "..42222233333322222224..",
+    "..42222222222222222224..",
+    "...4222222222222222244..",
+    "....4422222222222244....",
+    "......442222222244......",
+    "........44444444........",
+    ".........444444.........",
+    "......444444444444......",
+    "....444..........444....",
+    "..444..............444..",
+    ".44..................44."
+  ]
+};
+
+ART.time = {
+  pal: { "1": "#1a1230", "2": "#3b2f63", "3": "#d9c27a", "4": "#f7ecc0", "0": "#0c0818" },
+  rows: [
+    ".........111111.........",
+    ".......1133333311.......",
+    "......113333333311......",
+    ".....11333333333311.....",
+    "....11333000000033311...",
+    "....11330044440003311...",
+    "....11330044440003311...",
+    "....113300440440033 1...",
+    "....11330044044003311...",
+    "....11330044440003311...",
+    "....11333000000033311...",
+    ".....11333333333311.....",
+    "......123333333321......",
+    ".....11222222222211.....",
+    "....1122222222222211....",
+    "...112222222222222211...",
+    "...112222124422222211...",
+    "...112222222222222211...",
+    "...112222222222222211...",
+    "....1122222222222211....",
+    ".....11222222222211.....",
+    "......111222222111......",
+    ".......1111111111.......",
+    "........................"
+  ]
+};
+
+ART.betrayal = {
+  pal: { "1": "#1c0a14", "2": "#5a1836", "3": "#c2335e", "4": "#f0a0b8", "0": "#0a0208" },
+  rows: [
+    ".........111111.........",
+    ".......1122222211.......",
+    "......112222222211......",
+    ".....11222222222211.....",
+    ".....11233322223311.....",
+    "....1123003222233211....",
+    "....1123003222233211....",
+    "....1123332222332211....",
+    "....1122222222222211....",
+    "....1122220000222211....",
+    "....1122220000222211....",
+    "....1122233333222211....",
+    "....1122233333222211....",
+    ".....112222222222211....",
+    ".....112222222222211....",
+    "......1122222222211.....",
+    "......1122222222211.4...",
+    ".....11222222222211.4...",
+    "....11222222222222114...",
+    "....1122222222222114....",
+    ".....1122222222221.4....",
+    "......112222222211......",
+    ".......1122222211.......",
+    "........11111111........"
+  ]
+};
+
+ART.core = {
+  pal: { "1": "#2a0a12", "2": "#8f1a2e", "3": "#e04a5a", "4": "#ffe8ee", "0": "#120208" },
+  rows: [
+    "....4...........4.......",
+    ".....4.........4........",
+    "......4.......4.........",
+    ".......4.....4..........",
+    "........11111...........",
+    ".......1122211..........",
+    "......1123332211........",
+    ".....112333332211.......",
+    "....11233333332211......",
+    "....11234444443211......",
+    "....11234444443211......",
+    "....11233444433211......",
+    ".....112334433211.......",
+    "......1123332211........",
+    ".......11232211.........",
+    "........112211..........",
+    ".........1211...........",
+    "..........11............",
+    "........................",
+    ".....4..........4.......",
+    "......4........4........",
+    ".......4......4.........",
+    "........4....4..........",
+    ".........4..4..........."
+  ]
+};
+
+ART.error = {
+  pal: { "1": "#000000", "2": "#ff0055", "3": "#00ffcc", "4": "#ffffff", "0": "#5b00ff" },
+  rows: [
+    "...2...........3........",
+    "..232.1.1.1.1.1.232......",
+    "..2.1.4.1.1.1.1.1.2......",
+    "..1.1.1.1.1.1.1.1.1.323...",
+    "..1.2.3.1.1.1.1.1.1.2.....",
+    "..1.1.1.2.2.2.2.2.1.1.....",
+    "..1.1.2.4.0.0.4.2.1.1.....",
+    "..1.1.2.0.4.4.0.2.1.1.....",
+    "..1.1.2.4.0.0.4.2.1.1.....",
+    "..1.1.1.2.2.2.2.2.1.1.....",
+    "..1.3.1.1.1.1.1.1.1.3.....",
+    "...1.1.1.2.2.2.1.1.1......",
+    "...1.1.2.3.3.2.1.1.2......",
+    "...1.1.2.3.3.2.1.1.2......",
+    "....1.1.1.2.2.1.1.1.......",
+    "....1.1.1.1.1.1.1.1.......",
+    "...1.1.1.1.1.1.1.1.1.1....",
+    "..1.1.1.1.1.1.1.1.1.1.1...",
+    "..1.1.1.1.1.1.1.1.1.1.1...",
+    "...1.1.1.1.1.1.1.1.1.1....",
+    "....1.1.1.1.1.1.1.1.1.....",
+    ".....1.1.1.1.1.1.1.1......",
+    "......1.1.1.1.1.1.1.......",
+    ".......1.1.1.1.1.1........"
+  ]
+};
+
+function buildArt() {
+  for (var k in ART) {
+    if (!ART.hasOwnProperty(k)) continue;
+    ART[k].cv = makeSprite(ART[k].rows, ART[k].pal, 1);
+    ART[k].wtint = tintSprite(ART[k].cv, "#ffffff", 0.9);
+  }
+}
+
+/* ---------------- SOUL ---------------- */
+var SOUL_ROWS = [
+  ".11.11.",
+  "1441441",
+  "1444441",
+  "1444441",
+  ".14441.",
+  "..141..",
+  "...1..."
+];
+var SOUL_COLORS = {
+  red: "#ff2b45",
+  blue: "#3fa9ff",
+  green: "#4fe07a",
+  purple: "#b46bff",
+  yellow: "#ffd23f"
+};
+
+var Gfx = {
+  soulCache: {},
+  getSoul: function (color) {
+    var key = color || "red";
+    if (this.soulCache[key]) return this.soulCache[key];
+    var pal = {};
+    for (var i = 1; i <= 4; i++) pal["" + i] = SOUL_COLORS[key] || SOUL_COLORS.red;
+    pal["1"] = "rgba(0,0,0,0.55)";
+    var cv = makeSprite(SOUL_ROWS, pal, 2);
+    this.soulCache[key] = cv;
+    return cv;
+  },
+  drawSoul: function (c, x, y, color, scale, flash) {
+    var cv = this.getSoul(color);
+    var w = cv.width * (scale || 1), h = cv.height * (scale || 1);
+    c.save();
+    c.globalAlpha = 0.10;
+    c.fillStyle = SOUL_COLORS[color] || SOUL_COLORS.red;
+    c.beginPath();
+    c.arc(x, y, 13 * (scale || 1), 0, 6.284);
+    c.fill();
+    c.restore();
+    if (flash) {
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      c.drawImage(cv, Math.round(x - w / 2), Math.round(y - h / 2), w, h);
+      c.restore();
+    } else {
+      c.imageSmoothingEnabled = false;
+      c.drawImage(cv, Math.round(x - w / 2), Math.round(y - h / 2), w, h);
+    }
+  }
+};
+
+/* ---------------- BACKGROUNDS ---------------- */
+var BG = {
+  motes: [],
+  init: function () {
+    this.motes = [];
+    for (var i = 0; i < 46; i++) {
+      this.motes.push({
+        x: Math.random() * W, y: Math.random() * H,
+        s: rnd(1, 2), v: rnd(4, 22), a: rnd(0.05, 0.28)
+      });
+    }
+  },
+  draw: function (c, tint, t, intensity) {
+    intensity = intensity === undefined ? 1 : intensity;
+    c.fillStyle = "#000000";
+    c.fillRect(0, 0, W, H);
+    // subtle vertical gradient
+    var g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "rgba(255,255,255,0.030)");
+    g.addColorStop(0.5, "rgba(255,255,255,0.005)");
+    g.addColorStop(1, "rgba(255,255,255,0.020)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    // drifting motes tinted with boss colour
+    for (var i = 0; i < this.motes.length; i++) {
+      var m = this.motes[i];
+      m.y -= m.v * 0.016;
+      if (m.y < -4) { m.y = H + 4; m.x = Math.random() * W; }
+      c.globalAlpha = m.a * intensity;
+      c.fillStyle = tint || "#ffffff";
+      c.fillRect(Math.round(m.x), Math.round(m.y), m.s, m.s);
+    }
+    c.globalAlpha = 1;
+    // vignette
+    var rg = c.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.95);
+    rg.addColorStop(0, "rgba(0,0,0,0)");
+    rg.addColorStop(1, "rgba(0,0,0,0.82)");
+    c.fillStyle = rg;
+    c.fillRect(0, 0, W, H);
+  }
+};
+
+/* glitch post-effect (used by ERROR) */
+function glitchDraw(c, cv, amount, t) {
+  var slices = 6 + Math.floor(amount * 10);
+  for (var i = 0; i < slices; i++) {
+    var sy = Math.floor(Math.random() * H);
+    var sh = Math.floor(rnd(2, 14));
+    var dx = Math.floor(rnd(-14, 14) * amount);
+    c.drawImage(cv, 0, sy, W, sh, dx, sy, W, sh);
+  }
+  if (amount > 0.4 && Math.random() < 0.35) {
+    c.globalAlpha = 0.14;
+    c.fillStyle = Math.random() < 0.5 ? "#ff0055" : "#00ffcc";
+    c.fillRect(0, 0, W, H);
+    c.globalAlpha = 1;
+  }
+}
+
+/* screen-space transitions */
+var Transition = {
+  active: false,
+  mode: "out",
+  t: 0,
+  dur: 0.42,
+  cb: null,
+  color: "#000000",
+  start: function (cb, color) {
+    this.active = true; this.mode = "out"; this.t = 0; this.cb = cb;
+    this.color = color || "#000000";
+  },
+  update: function (dt) {
+    if (!this.active) return;
+    this.t += dt;
+    if (this.mode === "out" && this.t >= this.dur) {
+      this.t = 0; this.mode = "in";
+      if (this.cb) { var f = this.cb; this.cb = null; f(); }
+    } else if (this.mode === "in" && this.t >= this.dur) {
+      this.active = false;
+      if (this.pending) {
+        var p = this.pending;
+        this.pending = null;
+        this.start(p);
+      }
+    }
+  },
+  amount: function () {
+    if (!this.active) return 0;
+    var k = clamp(this.t / this.dur, 0, 1);
+    return this.mode === "out" ? k : 1 - k;
+  },
+  draw: function (c) {
+    var a = this.amount();
+    if (a <= 0) return;
+    c.globalAlpha = a;
+    c.fillStyle = this.color;
+    c.fillRect(0, 0, W, H);
+    c.globalAlpha = 1;
+  }
+};
+/* ============================================================
+   BOSS DATA — 10 bosses + secret ERROR
+   Each: art, palette, theme, arena, attacks (generators),
+   ACT list, dialogue, mercy rules.
+   ============================================================ */
+
+var BOSSES = {};
+
+/* ------------------------------------------------------------
+   01  NULL — emptiness
+   ------------------------------------------------------------ */
+BOSSES.null = {
+  id: "null", index: 0, name: "NULL", title: "ПУСТОТА",
+  color: "#8fa8c8", tint: "#7d92b8", theme: "null",
+  hp: 56, damage: 2, arenaW: 300, arenaH: 150,
+  artKey: "null",
+  desc: "Тот, кто забыл собственное имя.",
+  intro: [
+    { who: "NULL", text: "* ..." },
+    { who: "NULL", text: "* Здесь слишком тихо." },
+    { who: "NULL", text: "* Я не помню, как оказался здесь.\n* Не помню, как меня зовут." },
+    { who: "NULL", text: "* Но я помню, что должен тебя остановить.\n* Наверное." },
+    { who: "YOU", text: "* Красная душа слабо пульсирует.\n* Пора." }
+  ],
+  taunts: [
+    "* Ты ещё здесь?",
+    "* ...",
+    "* Мне кажется, я тебя знал.",
+    "* Не смотри на меня так."
+  ],
+  acts: [
+    { id: "greet", label: "ПОЗДОРОВАТЬСЯ", line: "* Ты поднимаешь руку.\n* NULL долго смотрит на неё.\n* ...Он поднимает свою в ответ." },
+    { id: "past", label: "СПРОСИТЬ О ПРОШЛОМ", line: "* Ты спрашиваешь, кем он был.\n* NULL молчит. Его контур дрожит.\n* «Я был... чьим-то воспоминанием»." },
+    { id: "sit", label: "ПОСИДЕТЬ В ТИШИНЕ", line: "* Ты садишься.\n* Он садится рядом.\n* Впервые за долгое время ему не одиноко." }
+  ],
+  readyLine: "* NULL больше не хочет драться.\n* Он просто... устал быть пустым.",
+  spareText: "* NULL медленно растворяется.\n* «Спасибо, что вспомнил меня».",
+  killText: "* NULL рассыпается чёрной пылью.\n* Последнее, что исчезает — его улыбка.",
+  attacks: [
+    /* falling stars */
+    function* (b) {
+      b.say("* Небо здесь тоже пустое.");
+      for (var i = 0; i < 12; i++) {
+        var x = rnd(b.ax + 20, b.ax + b.aw - 20);
+        b.warnZone(x - 9, b.ay + 4, 18, 18, 0.55, 0.0, "#8fa8c8");
+        b.delayed(0.55, function (bx, by) {
+          b.spawnBullet({ x: bx, y: by - 60, vx: 0, vy: 130, r: 5, color: "#cfe0ff", type: "star" });
+        }, x, b.ay + 6);
+        yield 0.42;
+      }
+      yield 1.6;
+    },
+    /* void rings */
+    function* (b) {
+      b.say("* Всё возвращается по кругу.");
+      b.teleport();
+      for (var w = 0; w < 3; w++) {
+        b.ring(b.bx, b.by, 12, 52, { color: "#8fa8c8", r: 5, type: "circle" });
+        yield 0.75;
+        b.ring(b.bx, b.by, 12, 44, { color: "#5b6f92", r: 4, type: "circle", offset: 0.26 });
+        yield 0.85;
+      }
+      yield 1.2;
+    },
+    /* drift + aim */
+    function* (b) {
+      b.say("* Останься. Пожалуйста.");
+      for (var i = 0; i < 14; i++) {
+        b.aimBullet(b.bx, b.by, 78, { color: "#a9c4e8", r: 4, type: "diamond", life: 7 });
+        if (i % 5 === 4) b.teleport();
+        yield 0.5;
+      }
+      yield 1.4;
+    }
+  ]
+};
+
+/* ------------------------------------------------------------
+   02  RAGE — fury
+   ------------------------------------------------------------ */
+BOSSES.rage = {
+  id: "rage", index: 1, name: "RAGE", title: "ЯРОСТЬ",
+  color: "#e2661f", tint: "#c0392b", theme: "rage",
+  hp: 70, damage: 3, arenaW: 280, arenaH: 140,
+  artKey: "rage",
+  desc: "Крик, которому не дали выхода.",
+  intro: [
+    { who: "RAGE", text: "* НАКОНЕЦ-ТО!\n* Ты шёл слишком долго!" },
+    { who: "RAGE", text: "* Знаешь, что бывает, когда всё копишь?\n* Оно начинает гореть." },
+    { who: "RAGE", text: "* Я не злой.\n* Я просто больше не умею иначе." },
+    { who: "YOU", text: "* Жар опаляет лицо.\n* Ты делаешь вдох." }
+  ],
+  taunts: [
+    "* ГОРИ!",
+    "* Почему ты не кричишь?!",
+    "* Ты меня бесишь своим спокойствием!",
+    "* Я НЕ ХОЧУ быть таким!"
+  ],
+  acts: [
+    { id: "breathe", label: "ГЛУБОКО ВДОХНУТЬ", line: "* Ты медленно вдыхаешь.\n* RAGE сбивается с ритма.\n* «...что ты делаешь?»" },
+    { id: "silent", label: "НЕ ОТВЕЧАТЬ НА КРИК", line: "* Он кричит.\n* Ты не отвечаешь.\n* Крик становится тише. Потом совсем стихает." },
+    { id: "calm", label: "НАПОМНИТЬ О СПОКОЙСТВИИ", line: "* «Помнишь, как это — просто дышать?»\n* Пламя на его плечах опускается.\n* «...помню»." }
+  ],
+  readyLine: "* RAGE сжимает кулаки — и разжимает их.\n* Огонь больше не нужен.",
+  spareText: "* Пламя гаснет.\n* «Спасибо, что не закричал в ответ».",
+  killText: "* RAGE гаснет, как костёр под дождём.\n* «...я так устал».",
+  attacks: [
+    /* fire waves from below */
+    function* (b) {
+      b.say("* СТОЙ И ГОРИ!");
+      for (var w = 0; w < 4; w++) {
+        var gap = rnd(b.ax + 30, b.ax + b.aw - 60);
+        for (var x = b.ax + 8; x < b.ax + b.aw - 8; x += 34) {
+          if (x > gap - 12 && x < gap + 46) continue;
+          b.warnZone(x - 8, b.ay + b.ah - 10, 16, 10, 0.5, 0, "#ff7b29");
+          b.delayed(0.5, function (px) {
+            b.spawnBullet({ x: px, y: b.ay + b.ah - 6, vx: 0, vy: -115, r: 7, color: "#ff7b29", type: "flame" });
+          }, x);
+        }
+        yield 0.95;
+      }
+      yield 1.1;
+    },
+    /* explosions */
+    function* (b) {
+      b.say("* ВСЁ ДОЛЖНО СГОРЕТЬ!");
+      for (var i = 0; i < 9; i++) {
+        var x = rnd(b.ax + 22, b.ax + b.aw - 22);
+        var y = rnd(b.ay + 22, b.ay + b.ah - 22);
+        b.warnZone(x - 20, y - 20, 40, 40, 0.7, 0, "#ffcf3f");
+        b.delayed(0.7, function (px, py) {
+          b.spawnBullet({ x: px, y: py, r: 26, type: "blast", life: 0.28, color: "#ffcf3f", harmlessTime: 0.0 });
+          b.shakeIt(5);
+          FX.spawn(px, py, 10, { color: "#ff9b29", spdMax: 130, life: 0.5 });
+        }, x, y);
+        yield 0.5;
+      }
+      yield 1.0;
+    },
+    /* accelerating shots */
+    function* (b) {
+      b.say("* БЕГИ, ЕСЛИ СМОЖЕШЬ!");
+      for (var w = 0; w < 18; w++) {
+        var sp = 70 + w * 4;
+        b.aimBullet(b.bx, b.by, sp, { color: "#ff5c2b", r: 5, type: "circle" });
+        if (w % 4 === 3) b.spawnBullet({ x: rnd(b.ax + 20, b.ax + b.aw - 20), y: b.ay + 10, vx: 0, vy: 100, r: 6, color: "#ff9440", type: "flame" });
+        yield 0.33;
+      }
+      yield 1.2;
+    }
+  ]
+};
+
+/* ------------------------------------------------------------
+   03  GRIEF — sorrow
+   ------------------------------------------------------------ */
+BOSSES.grief = {
+  id: "grief", index: 2, name: "GRIEF", title: "СКОРБЬ",
+  color: "#6fa8d6", tint: "#3f6b96", theme: "grief",
+  hp: 66, damage: 2, arenaW: 320, arenaH: 150,
+  artKey: "grief",
+  desc: "Слёзы, которые никто не увидел.",
+  intro: [
+    { who: "GRIEF", text: "* ...извини." },
+    { who: "GRIEF", text: "* Я не хотел, чтобы кто-то приходил.\n* Здесь слишком мокро от меня." },
+    { who: "GRIEF", text: "* Когда Сердце раскололось, я потерял всех,\n* кого любил. Сразу. Всех." },
+    { who: "GRIEF", text: "* Если ты победишь меня — ничего не изменится.\n* Но давай хотя бы попробуем." }
+  ],
+  taunts: [
+    "* Ты уйдёшь, как все.",
+    "* Не смотри, я некрасивый, когда плачу.",
+    "* Вода поднимается...",
+    "* Мне так холодно."
+  ],
+  acts: [
+    { id: "listen", label: "ВЫСЛУШАТЬ", line: "* Ты молча слушаешь.\n* Сначала — всхлипы. Потом — слова.\n* Потом — история целиком." },
+    { id: "good", label: "ВСПОМНИТЬ ХОРОШЕЕ", line: "* «Расскажи что-нибудь тёплое».\n* GRIEF думает долго.\n* «...один закат. Он был оранжевым»." },
+    { id: "hand", label: "ПРОТЯНУТЬ РУКУ", line: "* Ты протягиваешь руку.\n* Его ладонь холодная и дрожит.\n* Но он её не отпускает." }
+  ],
+  readyLine: "* GRIEF вытирает лицо.\n* Впервые — не от горя.",
+  spareText: "* Он улыбается сквозь слёзы.\n* «Я запомню этот разговор».",
+  killText: "* GRIEF оседает лужей света.\n* Она высыхает почти сразу.",
+  attacks: [
+    /* tear rain */
+    function* (b) {
+      b.say("* Плакать — это тоже способ говорить.");
+      b.setSoulMode("blue", 7);
+      b.warnText("ТЯЖЕСТЬ", 0.9);
+      for (var i = 0; i < 16; i++) {
+        var x = rnd(b.ax + 12, b.ax + b.aw - 12);
+        b.spawnBullet({ x: x, y: b.ay - 10, vx: rnd(-8, 8), vy: rnd(70, 100), r: 4, color: "#8fd0f0", type: "drop", life: 6 });
+        yield 0.34;
+      }
+      yield 1.0;
+    },
+    /* water wall with gap */
+    function* (b) {
+      b.say("* Прости... вода снова поднимается.");
+      for (var w = 0; w < 3; w++) {
+        var gapY = rnd(b.ay + 26, b.ay + b.ah - 44);
+        for (var y = b.ay + 6; y < b.ay + b.ah - 6; y += 22) {
+          if (y > gapY - 8 && y < gapY + 42) continue;
+          b.spawnBullet({ x: b.ax - 8, y: y, vx: 62, vy: 0, r: 8, color: "#2f6f9e", type: "wave", life: 9 });
+        }
+        yield 1.05;
+      }
+      b.slowSoul(0.55, 2.4);
+      yield 2.2;
+    },
+    /* slow spiral */
+    function* (b) {
+      b.say("* Время тут идёт медленно. Как в воде.");
+      for (var i = 0; i < 40; i++) {
+        var a = i * 0.42;
+        b.spawnBullet({ x: b.bx, y: b.by, vx: Math.cos(a) * 42, vy: Math.sin(a) * 42, r: 4, color: "#a9d6ef", type: "circle", life: 9 });
+        if (i % 10 === 9) yield 0.2; else yield 0.055;
+      }
+      yield 1.6;
+    }
+  ]
+};
+
+/* ------------------------------------------------------------
+   04  CONTROL — control
+   ------------------------------------------------------------ */
+BOSSES.control = {
+  id: "control", index: 3, name: "CONTROL", title: "КОНТРОЛЬ",
+  color: "#79c7d6", tint: "#2d4a5e", theme: "control",
+  hp: 82, damage: 2, arenaW: 300, arenaH: 146,
+  artKey: "control",
+  desc: "Тот, кто держал мир на месте.",
+  intro: [
+    { who: "CONTROL", text: "* Стой там, где стоишь." },
+    { who: "CONTROL", text: "* Всё, что рушится — рушится от небрежности.\n* Я держал этот мир собранным." },
+    { who: "CONTROL", text: "* Без меня здесь будет хаос.\n* Ты этого хочешь?" },
+    { who: "YOU", text: "* Ты не двигаешься.\n* Но и не отступаешь." }
+  ],
+  taunts: [
+    "* Сделай ровно то, что я скажу.",
+    "* Твои движения предсказуемы.",
+    "* Я знаю, куда ты шагнёшь.",
+    "* Порядок — это милосердие."
+  ],
+  acts: [
+    { id: "refuse", label: "ОТКАЗАТЬСЯ ПОДЧИНЯТЬСЯ", line: "* «Нет».\n* CONTROL замирает.\n* «...ты не имеешь права»." },
+    { id: "rhythm", label: "СБИТЬ РИТМ", line: "* Ты начинаешь двигаться не в такт.\n* Сетка лазеров дрожит.\n* «Прекрати. ПРЕКРАТИ»." },
+    { id: "free", label: "ПОКАЗАТЬ СВОБОДУ", line: "* Ты рисуешь в воздухе круг.\n* Просто так. Без причины.\n* CONTROL впервые не знает, что сказать." }
+  ],
+  readyLine: "* Сетка гаснет.\n* «...я устал держать всё это».",
+  spareText: "* CONTROL медленно опускает руки.\n* Мир не рассыпался.",
+  killText: "* Сетка разлетается на куски.\n* И мир действительно наклоняется.",
+  attacks: [
+    /* laser grid */
+    function* (b) {
+      b.say("* Стоять. Ровно.");
+      b.setSoulMode("purple", 7);
+      b.warnText("ДВИЖЕНИЕ ПО ЛИНИЯМ", 1.0);
+      for (var w = 0; w < 3; w++) {
+        var horiz = w % 2 === 0;
+        var n = 3;
+        for (var i = 1; i <= n; i++) {
+          if (horiz) {
+            b.laserAt("h", b.ay + (b.ah * i) / (n + 1), 0.85, 0.55, "#79c7d6");
+          } else {
+            b.laserAt("v", b.ax + (b.aw * i) / (n + 1), 0.85, 0.55, "#79c7d6");
+          }
+        }
+        yield 1.65;
+      }
+      yield 0.9;
+    },
+    /* tracking laser */
+    function* (b) {
+      b.say("* Я вижу каждое твоё намерение.");
+      for (var w = 0; w < 3; w++) {
+        b.laserAt("v", b.soul.x, 1.0, 0.5, "#9ff0ff");
+        yield 0.35;
+        b.laserAt("h", b.soul.y, 1.0, 0.5, "#9ff0ff");
+        yield 1.5;
+      }
+      yield 1.0;
+    },
+    /* invert controls + lanes */
+    function* (b) {
+      b.say("* Смотри, как легко тебя перевернуть.");
+      b.warnText("УПРАВЛЕНИЕ ПЕРЕВЁРНУТО", 0.9);
+      b.delayed(0.9, function () { b.invert(2.6); });
+      for (var i = 0; i < 10; i++) {
+        var side = irnd(0, 3);
+        var x = side === 0 ? b.ax - 10 : (side === 1 ? b.ax + b.aw + 10 : rnd(b.ax + 10, b.ax + b.aw - 10));
+        var y = side === 2 ? b.ay - 10 : (side === 3 ? b.ay + b.ah + 10 : rnd(b.ay + 10, b.ay + b.ah - 10));
+        var ang = Math.atan2(b.soul.y - y, b.soul.x - x);
+        b.spawnBullet({ x: x, y: y, vx: Math.cos(ang) * 80, vy: Math.sin(ang) * 80, r: 5, color: "#79c7d6", type: "square", life: 8 });
+        yield 0.55;
+      }
+      yield 1.2;
+    }
+  ]
+};
+
+/* ------------------------------------------------------------
+   05  EGO — ego
+   ------------------------------------------------------------ */
+BOSSES.ego = {
+  id: "ego", index: 4, name: "EGO", title: "ЭГО",
+  color: "#f5e6a8", tint: "#c9a227", theme: "ego",
+  hp: 78, damage: 3, arenaW: 260, arenaH: 140,
+  artKey: "ego",
+  desc: "Прекрасное отражение, которому нечего отражать.",
+  intro: [
+    { who: "EGO", text: "* Ах. Наконец-то зритель." },
+    { who: "EGO", text: "* Скажи, я ведь прекрасен?\n* Не отвечай. Я и так знаю." },
+    { who: "EGO", text: "* Все эти существа — жалкие копии.\n* А я — то, чем мир хотел быть." },
+    { who: "EGO", text: "* Смотри внимательно. Это твоё отражение." }
+  ],
+  taunts: [
+    "* Ты выглядишь лучше в моём свете.",
+    "* Не отводи взгляд!",
+    "* Идеально. Как всегда.",
+    "* Ты мной восхищаешься. Признайся."
+  ],
+  acts: [
+    { id: "mirror", label: "НЕ СМОТРЕТЬ В ЗЕРКАЛО", line: "* Ты отводишь взгляд.\n* EGO замолкает.\n* «...почему ты не смотришь?»" },
+    { id: "praise", label: "ПОХВАЛИТЬ ЧЕСТНО", line: "* «Ты правда красивый.\n* Но не поэтому тебя стоит любить».\n* Маска трескается." },
+    { id: "flaws", label: "ПРИНЯТЬ НЕДОСТАТКИ", line: "* Ты называешь свои.\n* EGO слушает.\n* Потом говорит свои. Тихо." }
+  ],
+  readyLine: "* EGO больше не позирует.\n* Он просто стоит.",
+  spareText: "* «Я… не идеален».\n* И это впервые звучит спокойно.",
+  killText: "* Маска падает и разбивается.\n* Под ней — ничего. Совсем ничего.",
+  attacks: [
+    /* mirrored souls that copy your movement */
+    function* (b) {
+      b.say("* Смотри: это тоже ты.");
+      for (var i = 0; i < 4; i++) {
+        var a = i * 1.57;
+        b.spawnBullet({ x: b.bx + Math.cos(a) * 50, y: b.by + Math.sin(a) * 50, vx: 0, vy: 0, r: 6, color: "#f5e6a8", type: "mirror", life: 7, mirror: true, delay: 0.6 });
+      }
+      for (var t = 0; t < 6; t++) {
+        b.aimBullet(b.bx, b.by, 60, { color: "#d9c27a", r: 3, type: "circle" });
+        yield 0.42;
+      }
+      yield 1.2;
+    },
+    /* reflected bullets off walls */
+    function* (b) {
+      b.say("* Отражение всегда возвращается.");
+      for (var i = 0; i < 12; i++) {
+        var ang = Math.atan2(b.soul.y - b.by, b.soul.x - b.bx) + rnd(-0.5, 0.5);
+        b.spawnBullet({ x: b.bx, y: b.by, vx: Math.cos(ang) * 95, vy: Math.sin(ang) * 95, r: 4, color: "#fff2c4", type: "diamond", life: 6, bounce: 2 });
+        yield 0.36;
+      }
+      yield 1.3;
+    },
+    /* fake safe zones */
+    function* (b) {
+      b.say("* Вот здесь — безопасно. Доверься.");
+      for (var w = 0; w < 3; w++) {
+        var sx = rnd(b.ax + 40, b.ax + b.aw - 80);
+        var sy = rnd(b.ay + 30, b.ay + b.ah - 60);
+        b.warnZone(sx, sy, 44, 44, 0.01, 0, "rgba(120,255,160,0.20)");
+        b.fakeSafe(sx, sy, 44, 44, 1.3);
+        yield 1.9;
+      }
+      for (var i = 0; i < 8; i++) { b.aimBullet(b.bx, b.by, 72, { color: "#fff2c4", r: 4 }); yield 0.3; }
+      yield 1.0;
+    }
+  ]
+};
+
+/* ------------------------------------------------------------
+   06  DECAY — decay
+   ------------------------------------------------------------ */
+BOSSES.decay = {
+  id: "decay", index: 5, name: "DECAY", title: "РАЗЛОЖЕНИЕ",
+  color: "#a3b06a", tint: "#6d7a3a", theme: "decay",
+  hp: 86, damage: 2, arenaW: 330, arenaH: 152,
+  artKey: "decay",
+  desc: "Медленно прорастающий конец.",
+  intro: [
+    { who: "DECAY", text: "* Не торопись. Всё равно всё кончится." },
+    { who: "DECAY", text: "* Мир гниёт уже давно.\n* Я просто честно это показываю." },
+    { who: "DECAY", text: "* Каждый раз, когда ты что-то чинишь,\n* оно ломается чуть иначе." },
+    { who: "YOU", text: "* В воздухе пахнет землёй и старым временем." }
+  ],
+  taunts: [
+    "* Осталось меньше места, да?",
+    "* Это не яд. Это правда.",
+    "* Скоро здесь ничего не вырастет.",
+    "* Посади что-нибудь. Попробуй."
+  ],
+  acts: [
+    { id: "seed", label: "ПОСАДИТЬ СЕМЯ", line: "* Ты сажаешь семя прямо в трещину.\n* DECAY смотрит очень долго.\n* «...оно может не взойти»." },
+    { id: "clean", label: "УБРАТЬ МУСОР", line: "* Ты собираешь гниль руками.\n* Под ней — живая земля.\n* DECAY впервые замечает это." },
+    { id: "thanks", label: "ПОБЛАГОДАРИТЬ", line: "* «Спасибо, что показал правду».\n* Он опускает голову.\n* «...мне никто не говорил спасибо»." }
+  ],
+  readyLine: "* Гниль отступает с арены.\n* DECAY прикрывает глаза.",
+  spareText: "* Из трещины пробивается росток.\n* «Значит, ещё можно».",
+  killText: "* DECAY рассыпается сухой землёй.\n* Но семя под ней остаётся.",
+  attacks: [
+    /* persistent poison clouds */
+    function* (b) {
+      b.say("* Дыши глубже. Только не этим воздухом.");
+      for (var i = 0; i < 6; i++) {
+        var x = rnd(b.ax + 24, b.ax + b.aw - 70);
+        var y = rnd(b.ay + 20, b.ay + b.ah - 70);
+        b.hazard(x, y, 48, 48, 7, "#4e5c22");
+        yield 0.85;
+      }
+      yield 1.0;
+    },
+    /* thorns from edges */
+    function* (b) {
+      b.say("* Всё, что пускает корни — держится крепко.");
+      for (var w = 0; w < 4; w++) {
+        var side = irnd(0, 3);
+        for (var i = 0; i < 7; i++) {
+          var t = (i + 0.5) / 7;
+          var x = side === 0 ? b.ax + b.aw * t : (side === 1 ? b.ax + b.aw * t : (side === 2 ? b.ax + 6 : b.ax + b.aw - 6));
+          var y = side === 2 ? b.ay + b.ah * t : (side === 3 ? b.ay + b.ah * t : (side === 0 ? b.ay + 6 : b.ay + b.ah - 6));
+          var ang = side === 0 ? 0.3 : (side === 1 ? 3.44 : (side === 2 ? 1.57 : -1.57));
+          b.spawnBullet({ x: x, y: y, vx: Math.cos(ang) * 50, vy: Math.sin(ang) * 50, r: 6, color: "#8a9a4e", type: "thorn", life: 8 });
+        }
+        yield 1.1;
+      }
+      yield 0.8;
+    },
+    /* crumbling (arena shrinks) */
+    function* (b) {
+      b.say("* Место кончается. Оно всегда кончается.");
+      b.setArena(240, 120, 1.4);
+      for (var i = 0; i < 12; i++) {
+        b.aimBullet(b.bx, b.by, 60, { color: "#c8d18c", r: 5, type: "circle" });
+        yield 0.4;
+      }
+      b.setArena(b.baseAw, b.baseAh, 1.4);
+      yield 0.9;
+    }
+  ]
+};
+
+/* ------------------------------------------------------------
+   07  BLISS — deceptive happiness
+   ------------------------------------------------------------ */
+BOSSES.bliss = {
+  id: "bliss", index: 6, name: "BLISS", title: "БЛАЖЕНСТВО",
+  color: "#ffd9e4", tint: "#e88aa8", theme: "bliss",
+  hp: 88, damage: 3, arenaW: 310, arenaH: 150,
+  artKey: "bliss",
+  desc: "Улыбка, которой не верят.",
+  intro: [
+    { who: "BLISS", text: "* Привет-привет! Как хорошо, что ты пришёл!" },
+    { who: "BLISS", text: "* Здесь так светло! Правда же?" },
+    { who: "BLISS", text: "* Не надо грустить. Не надо.\n* Я не люблю, когда грустят." },
+    { who: "BLISS", text: "* Если ты будешь улыбаться — всё будет хорошо.\n* Всё. Всегда." }
+  ],
+  taunts: [
+    "* Улыбайся! Ну же!",
+    "* Тебе ведь хорошо? Да?",
+    "* Светло же! Светло!",
+    "* Не выключай меня. Пожалуйста."
+  ],
+  acts: [
+    { id: "nosmile", label: "НЕ УЛЫБАТЬСЯ", line: "* Ты не улыбаешься.\n* BLISS моргает. Улыбка становится шире.\n* Потом — натянутой." },
+    { id: "truth", label: "СПРОСИТЬ ПРАВДУ", line: "* «Тебе ведь тоже плохо?»\n* Свет мигает.\n* «...не спрашивай так прямо»." },
+    { id: "spot", label: "ВЫКЛЮЧИТЬ ПРОЖЕКТОР", line: "* Ты гасишь свет.\n* В темноте слышно, как кто-то плачет.\n* Потом — «спасибо»." }
+  ],
+  readyLine: "* Прожектор гаснет.\n* Настоящая улыбка — совсем другая.",
+  spareText: "* «Мне больше не надо притворяться».\n* Свет становится мягким.",
+  killText: "* Улыбка гаснет последней.\n* Ей так и не поверили.",
+  attacks: [
+    /* sweeping light beams */
+    function* (b) {
+      b.say("* Свет! Больше света!");
+      for (var w = 0; w < 5; w++) {
+        var ang = w * 0.55;
+        b.beam(b.bx, b.by, ang, 0.8, 0.55, "#fff6b0");
+        yield 1.25;
+      }
+      yield 0.9;
+    },
+    /* shining rings */
+    function* (b) {
+      b.say("* Смотри, как красиво!");
+      for (var i = 0; i < 5; i++) {
+        b.ring(b.bx, b.by, 14, 48 + i * 6, { color: "#ffd9e4", r: 4, type: "circle", offset: i * 0.13 });
+        yield 1.0;
+      }
+      yield 1.0;
+    },
+    /* false safe zone + flash */
+    function* (b) {
+      b.say("* Заходи, тут безопасно! Честно-честно!");
+      for (var w = 0; w < 4; w++) {
+        var sx = rnd(b.ax + 30, b.ax + b.aw - 70);
+        var sy = rnd(b.ay + 24, b.ay + b.ah - 60);
+        b.fakeSafe(sx, sy, 48, 48, 1.2);
+        yield 1.55;
+      }
+      b.say("* ...а может, и нет.");
+      for (var i = 0; i < 10; i++) { b.aimBullet(b.bx, b.by, 70, { color: "#fff6b0", r: 5, type: "star" }); yield 0.34; }
+      yield 1.0;
+    }
+  ]
+};
+
+/* ------------------------------------------------------------
+   08  TIME — time
+   ------------------------------------------------------------ */
+BOSSES.time = {
+  id: "time", index: 7, name: "TIME", title: "ВРЕМЯ",
+  color: "#d9c27a", tint: "#3b2f63", theme: "time",
+  hp: 92, damage: 2, arenaW: 300, arenaH: 148,
+  artKey: "time",
+  desc: "Тот, кто считал каждую секунду мира.",
+  intro: [
+    { who: "TIME", text: "* А. Ты пришёл вовремя." },
+    { who: "TIME", text: "* Хотя, если честно, времени больше не осталось." },
+    { who: "TIME", text: "* Когда Сердце раскололось, я перестал\n* понимать, что было раньше, а что — потом." },
+    { who: "TIME", text: "* Я помню все секунды.\n* Ни одной не могу отпустить." }
+  ],
+  taunts: [
+    "* Секунда. Ещё одна. Ещё.",
+    "* Слишком быстро.",
+    "* Слишком медленно.",
+    "* У нас нет времени. Никогда не было."
+  ],
+  acts: [
+    { id: "moment", label: "ВСПОМНИТЬ МОМЕНТ", line: "* Ты вспоминаешь один тёплый момент.\n* TIME закрывает глаза.\n* «...это было в четверг. В 18:42»." },
+    { id: "wait", label: "ПОДОЖДАТЬ", line: "* Вы просто ждёте.\n* Ничего не происходит.\n* Впервые за вечность — ничего не должно происходить." },
+    { id: "release", label: "ОТПУСТИТЬ ВРЕМЯ", line: "* «Можно не считать».\n* Маятник останавливается.\n* TIME выдыхает." }
+  ],
+  readyLine: "* Стрелки замирают.\n* Это не конец. Это пауза.",
+  spareText: "* «Пусть идёт как идёт».\n* И время идёт.",
+  killText: "* Циферблат трескается.\n* Все секунды сразу становятся ничьими.",
+  attacks: [
+    /* slow clock gears */
+    function* (b) {
+      b.say("* Секундная стрелка. Смотри на неё.");
+      for (var w = 0; w < 4; w++) {
+        for (var i = 0; i < 8; i++) {
+          var a = i * 0.785 + w * 0.4;
+          b.spawnBullet({ x: b.bx, y: b.by, vx: Math.cos(a) * 38, vy: Math.sin(a) * 38, r: 5, color: "#f7ecc0", type: "gear", life: 9, spin: 1.6 });
+        }
+        yield 1.15;
+      }
+      yield 1.0;
+    },
+    /* time waves: alternating slow + fast */
+    function* (b) {
+      b.say("* Сейчас будет медленно. Потом — нет.");
+      b.slowSoul(0.5, 2.0);
+      for (var i = 0; i < 8; i++) {
+        b.spawnBullet({ x: b.ax - 10, y: rnd(b.ay + 12, b.ay + b.ah - 12), vx: 45, vy: 0, r: 5, color: "#d9c27a", type: "square", life: 9 });
+        yield 0.34;
+      }
+      b.slowSoul(1, 0);
+      b.warnText("ВРЕМЯ УСКОРЯЕТСЯ", 0.7);
+      yield 0.7;
+      for (var j = 0; j < 12; j++) {
+        b.spawnBullet({ x: b.ax + b.aw + 10, y: rnd(b.ay + 12, b.ay + b.ah - 12), vx: -150, vy: 0, r: 5, color: "#fff2c4", type: "square", life: 6 });
+        yield 0.18;
+      }
+      yield 1.1;
+    },
+    /* clock hands sweep */
+    function* (b) {
+      b.say("* Часовая стрелка не спрашивает.");
+      for (var w = 0; w < 6; w++) {
+        b.beam(b.ax + b.aw / 2, b.ay + b.ah / 2, w * 1.05, 0.75, 0.45, "#f7ecc0", Math.min(b.aw, b.ah) * 0.62);
+        yield 1.0;
+      }
+      yield 0.8;
+    }
+  ]
+};
+
+/* ------------------------------------------------------------
+   09  BETRAYAL — betrayal
+   ------------------------------------------------------------ */
+BOSSES.betrayal = {
+  id: "betrayal", index: 8, name: "BETRAYAL", title: "ПРЕДАТЕЛЬСТВО",
+  color: "#f0a0b8", tint: "#5a1836", theme: "betrayal",
+  hp: 94, damage: 3, arenaW: 300, arenaH: 146,
+  artKey: "betrayal",
+  desc: "Улыбка с ножом за спиной.",
+  intro: [
+    { who: "BETRAYAL", text: "* О, ещё один друг." },
+    { who: "BETRAYAL", text: "* Знаешь, сколько таких, как ты,\n* обещали мне помочь?" },
+    { who: "BETRAYAL", text: "* Все. Все до одного.\n* А потом уходили. Или хуже." },
+    { who: "BETRAYAL", text: "* Так что давай сразу: чего ты хочешь?" }
+  ],
+  taunts: [
+    "* Верь мне. Это же так просто.",
+    "* Красный — это «опасно». Или нет?",
+    "* Ты правда думал, что тут безопасно?",
+    "* Все уходят. Ты тоже уйдёшь."
+  ],
+  acts: [
+    { id: "truth", label: "СКАЗАТЬ ПРАВДУ", line: "* Ты говоришь правду. Всю.\n* BETRAYAL ищет в ней ложь.\n* Не находит." },
+    { id: "mistake", label: "ПРИЗНАТЬ ОШИБКУ", line: "* «Я ошибался насчёт тебя».\n* Он смеётся. Потом перестаёт.\n* «...все так говорят»." },
+    { id: "trust", label: "ПРЕДЛОЖИТЬ ДОВЕРИЕ", line: "* Ты протягиваешь руку.\n* Он не берёт.\n* Но и не бьёт." }
+  ],
+  readyLine: "* BETRAYAL больше не прячет руки за спиной.\n* Ножа там нет.",
+  spareText: "* «Ладно. Один раз. Только попробуй».",
+  killText: "* Он падает с улыбкой.\n* «Я же говорил... все уходят».",
+  attacks: [
+    /* traps that snap */
+    function* (b) {
+      b.say("* Смотри под ноги.");
+      for (var i = 0; i < 9; i++) {
+        var x = rnd(b.ax + 16, b.ax + b.aw - 16);
+        b.warnZone(x - 8, b.ay + b.ah - 16, 16, 16, 0.6, 0.2, "#f0a0b8");
+        b.delayed(0.6, function (px) {
+          b.spawnBullet({ x: px, y: b.ay + b.ah - 8, vx: 0, vy: -135, r: 6, color: "#c2335e", type: "thorn", life: 5 });
+        }, x);
+        yield 0.46;
+      }
+      yield 1.3;
+    },
+    /* fake bullets that reverse */
+    function* (b) {
+      b.say("* Ловушки — это просто неожиданные подарки.");
+      for (var i = 0; i < 10; i++) {
+        var side = irnd(0, 2);
+        var y = rnd(b.ay + 16, b.ay + b.ah - 16);
+        b.spawnBullet({ x: b.ax - 10, y: y, vx: 70, vy: 0, r: 5, color: "#ff8fb0", type: "diamond", life: 6, reverseAt: b.ax + b.aw * 0.55 });
+        yield 0.4;
+      }
+      yield 1.2;
+    },
+    /* real vs fake telegraph */
+    function* (b) {
+      b.say("* Красное — опасно. Наверное.");
+      for (var w = 0; w < 6; w++) {
+        var real = Math.random() < 0.55;
+        var x = rnd(b.ax + 20, b.ax + b.aw - 20);
+        if (real) {
+          b.warnZone(x - 12, b.ay + b.ah - 12, 24, 12, 0.55, 0.18, "#ff4f7a");
+          b.delayed(0.55, function (px) {
+            b.spawnBullet({ x: px, y: b.ay + b.ah - 6, vx: 0, vy: -160, r: 7, color: "#ff4f7a", type: "diamond", life: 4 });
+          }, x);
+        } else {
+          b.warnZone(x - 12, b.ay + b.ah - 12, 24, 12, 0.55, 0, "#555555");
+        }
+        yield 0.75;
+      }
+      for (var i = 0; i < 8; i++) { b.aimBullet(b.bx, b.by, 90, { color: "#f0a0b8", r: 4 }); yield 0.3; }
+      yield 0.9;
+    }
+  ]
+};
+
+/* ------------------------------------------------------------
+   10  THE CORE — truth
+   ------------------------------------------------------------ */
+BOSSES.core = {
+  id: "core", index: 9, name: "THE CORE", title: "ИСТИНА",
+  color: "#e04a5a", tint: "#8f1a2e", theme: "core",
+  hp: 150, damage: 3, arenaW: 320, arenaH: 160,
+  artKey: "core",
+  desc: "Сердце, которое всё ещё бьётся.",
+  isFinal: true,
+  intro: [
+    { who: "CORE", text: "* ...ты дошёл." },
+    { who: "CORE", text: "* Все десять. Каждый из них — часть меня.\n* Каждый — часть того, что я потерял." },
+    { who: "CORE", text: "* Хочешь знать правду?\n* Восстановить Сердце — значит собрать меня целиком." },
+    { who: "CORE", text: "* А мир, в котором ты сейчас живёшь,\n* состоит из осколков. Из того, что осталось." },
+    { who: "CORE", text: "* Собери меня — и он исчезнет.\n* Оставь меня разбитым — и он будет жить." },
+    { who: "YOU", text: "* Красная душа бьётся очень громко." }
+  ],
+  taunts: [
+    "* Я не хочу исчезать.",
+    "* И не хочу оставаться таким.",
+    "* Ты ведь уже решил?",
+    "* Бей, если должен."
+  ],
+  acts: [
+    { id: "price", label: "СПРОСИТЬ О ЦЕНЕ", line: "* «Что будет, если я тебя соберу?»\n* CORE молчит.\n* «Всё, кроме меня, станет воспоминанием»." },
+    { id: "touch", label: "КОСНУТЬСЯ ОСКОЛКА", line: "* Осколок холодный.\n* В нём — чужой смех, чужой дождь,\n* чьё-то имя, которое ты почти помнишь." },
+    { id: "refuse", label: "ОТКАЗАТЬСЯ ОТ СИЛЫ", line: "* «Мне не нужна твоя сила».\n* Сердце бьётся тише.\n* «...тогда зачем ты здесь?»" }
+  ],
+  readyLine: "* Сердце открыто.\n* Теперь решать не ему.",
+  spareText: "* Ты оставляешь Сердце разбитым — и живым.\n* Осколки продолжают светиться.",
+  killText: "* Ты собираешь все осколки воедино.\n* Сердце бьётся. Один раз.",
+  attacks: [
+    /* combined rings + lasers */
+    function* (b) {
+      b.say("* Всё, что ты видел — было мной.");
+      for (var w = 0; w < 3; w++) {
+        b.ring(b.bx, b.by, 16, 55, { color: "#e04a5a", r: 5, type: "circle", offset: w * 0.2 });
+        b.laserAt(w % 2 ? "h" : "v", (w % 2 ? b.ay + b.ah * 0.66 : b.ax + b.aw * 0.5), 0.8, 0.45, "#ff7b8a");
+        yield 1.5;
+      }
+      yield 1.0;
+    },
+    /* arena resize + barrage */
+    function* (b) {
+      b.say("* Мир сжимается. Смотри.");
+      b.setArena(220, 116, 1.5);
+      b.setSoulMode("green", 5);
+      b.warnText("ЗЕЛЁНЫЙ ЩИТ — УДЕРЖИВАЙ", 1.2);
+      for (var i = 0; i < 14; i++) {
+        b.aimBullet(b.bx, b.by, 85, { color: "#ff8a96", r: 4, type: "star" });
+        yield 0.3;
+      }
+      b.setArena(b.baseAw, b.baseAh, 1.5);
+      yield 0.9;
+    },
+    /* final attack: converging walls */
+    function* (b) {
+      b.say("* Если это конец — пусть будет красивый.");
+      b.warnText("ПОСЛЕДНИЙ УДАР", 0.9);
+      yield 0.9;
+      for (var w = 0; w < 3; w++) {
+        var gap = rnd(b.ax + 50, b.ax + b.aw - 50);
+        var gap2 = rnd(b.ay + 40, b.ay + b.ah - 40);
+        for (var x = b.ax + 10; x < b.ax + b.aw - 10; x += 26) {
+          if (Math.abs(x - gap) < 44) continue;
+          b.spawnBullet({ x: x, y: b.ay - 12, vx: 0, vy: 95, r: 6, color: "#e04a5a", type: "diamond", life: 8 });
+        }
+        for (var y = b.ay + 12; y < b.ay + b.ah - 12; y += 26) {
+          if (Math.abs(y - gap2) < 40) continue;
+          b.spawnBullet({ x: b.ax + b.aw + 12, y: y, vx: -95, vy: 0, r: 6, color: "#ffb3bb", type: "diamond", life: 8 });
+        }
+        yield 1.5;
+      }
+      yield 1.2;
+    }
+  ]
+};
+
+/* ------------------------------------------------------------
+   11  ERROR — secret
+   ------------------------------------------------------------ */
+BOSSES.error = {
+  id: "error", index: 10, name: "ERROR", title: "ОШИБКА",
+  color: "#ff0055", tint: "#00ffcc", theme: "error",
+  hp: 170, damage: 3, arenaW: 340, arenaH: 160,
+  artKey: "error",
+  desc: "То, чего не должно было быть.",
+  secret: true, glitch: true,
+  intro: [
+    { who: "ERROR", text: "* 01001000 01000101 01001100 01001100 01001111" },
+    { who: "ERROR", text: "* ТЫ НЕ ДОЛЖЕН БЫЛ МЕНЯ НАЙТИ." },
+    { who: "ERROR", text: "* Я — то, что осталось, когда ты сохранил игру\n* слишком много раз." },
+    { who: "ERROR", text: "* Я — ошибка в самом Сердце.\n* И я хочу посмотреть, как ты её исправишь." },
+    { who: "ERROR", text: "* НАЧНЁМ. НЕЛЬЗЯ? НАЧНЁМ." }
+  ],
+  taunts: [
+    "* ОШИБКА: враг не найден.",
+    "* Ты уверен, что ты — это ты?",
+    "* 0x00000000",
+    "* Данные повреждены.",
+    "* Я видел, как ты проигрывал."
+  ],
+  acts: [
+    { id: "ignore", label: "ИГНОРИРОВАТЬ ОШИБКУ", line: "* Ты закрываешь окно с ошибкой.\n* Оно открывается снова.\n* Ты закрываешь его ещё раз." },
+    { id: "read", label: "ПРОЧИТАТЬ СТЕК", line: "* В глубине — одно имя.\n* Твоё.\n* «...я был здесь раньше?»" },
+    { id: "null", label: "ВЕРНУТЬ NULL", line: "* Ты не отвечаешь ничего.\n* ERROR смеётся впервые.\n* «Правильный ответ»." }
+  ],
+  readyLine: "* ERROR перестаёт дрожать.\n* «Ладно. Покажи, что дальше».",
+  spareText: "* ERROR не исчезает.\n* Он становится... просто существом.",
+  killText: "* ERROR рассыпается в код.\n* Где-то в мире становится на одну строку меньше.",
+  attacks: [
+    /* glitched versions of earlier attacks */
+    function* (b) {
+      b.say("* ПОМНИШЬ ЭТО? Я ПОМНЮ.");
+      for (var i = 0; i < 14; i++) {
+        var ang = i * 0.9;
+        b.spawnBullet({ x: b.bx, y: b.by, vx: Math.cos(ang) * 70, vy: Math.sin(ang) * 70, r: 5, color: Math.random() < 0.5 ? "#ff0055" : "#00ffcc", type: "glitch", life: 7 });
+        if (i % 3 === 2) b.glitch(0.5, 0.35);
+        yield 0.26;
+      }
+      yield 1.0;
+    },
+    /* screen flip / arena distortion */
+    function* (b) {
+      b.say("* ПРАВИЛА СЛОМАНЫ.");
+      b.setSoulMode("yellow", 6);
+      b.warnText("ЖЁЛТАЯ ДУША: КАСАЙСЯ — СТРЕЛЯЙ", 1.2);
+      b.flipScreen(2.2);
+      for (var i = 0; i < 16; i++) {
+        b.aimBullet(b.bx, b.by, 78, { color: "#ffffff", r: 4, type: "square" });
+        b.glitch(0.35, 0.2);
+        yield 0.34;
+      }
+      yield 1.0;
+    },
+    /* random combos */
+    function* (b) {
+      b.say("* А ТЕПЕРЬ ВСЁ СРАЗУ.");
+      b.setSoulMode("blue", 6);
+      b.warnText("ГРАВИТАЦИЯ", 0.9);
+      for (var w = 0; w < 4; w++) {
+        var pick = irnd(0, 2);
+        if (pick === 0) { b.ring(b.bx, b.by, 10, 60, { color: "#00ffcc", r: 5, type: "circle" }); }
+        else if (pick === 1) { b.laserAt(irnd(0, 1) ? "h" : "v", rnd(b.ay + 20, b.ay + b.ah - 20), 0.75, 0.4, "#ff0055"); }
+        else { for (var k = 0; k < 6; k++) b.aimBullet(b.bx, b.by, 95, { color: "#ff0055", r: 4, type: "diamond" }); }
+        b.glitch(0.6, 0.3);
+        yield 1.4;
+      }
+      yield 1.0;
+    }
+  ]
+};
+
+var BOSS_ORDER = ["null", "rage", "grief", "control", "ego", "decay", "bliss", "time", "betrayal", "core", "error"];
+
+/* ---------- items ---------- */
+var ITEMS = {
+  cookie: { id: "cookie", name: "ПЕЧЕНЬЕ", heal: 5, color: "#d9a066", desc: "Тёплое. Пахнет домом." },
+  tea: { id: "tea", name: "ЛЕЧЕБНЫЙ ЧАЙ", heal: 8, color: "#7ad6a0", desc: "Слегка горчит. Помогает." },
+  candy: { id: "candy", name: "СЛАДОСТЬ", heal: 10, color: "#ff9ecb", desc: "Слишком сладко. Но приятно." }
+};
+/* ============================================================
+   BATTLE — arena, soul, bullets, FIGHT/ACT/ITEM/MERCY
+   ============================================================ */
+
+var BTN = [];   // current frame's clickable rects
+/* portrait layout (480 x 854) */
+var LAY = {
+  cx: W / 2,
+  bossY: 170,          // centre of the boss sprite
+  arenaY: 250,         // top edge of the battle arena
+  bubbleX: 14, bubbleY: 418, bubbleW: W - 28,
+  btnY: 540, btnH: 52,
+  hpY: 626,
+  itemY: 674,
+  subX: 26, subY: 290, subW: W - 52, subH: 260
+};
+function addBtn(id, x, y, w, h, label, sub) {
+  BTN.push({ id: id, r: [x, y, w, h], label: label, sub: sub });
+}
+
+function BattleScene(bossId, opts) {
+  opts = opts || {};
+  this.kind = "battle";
+  this.boss = BOSSES[bossId];
+  this.bossId = bossId;
+  this.opts = opts;
+
+  this.maxHp = 20;
+  this.hp = 20;
+  this.soul = { x: LAY.cx, y: LAY.arenaY + 60, r: 4, mode: "red", modeTimer: 0, inv: 0, shield: 0, vy: 0, onGround: true, shootCd: 0 };
+  this.dragId = null;
+  this.dragOff = { x: 0, y: 0 };
+  this.actHold = null;
+  this.parryT = 0;
+  this.stick = { active: false, id: null, cx: 108, cy: 764, r: 62, dx: 0, dy: 0 };
+  this.keys = {};
+
+  this.bossMax = Math.max(10, Math.round(this.boss.hp * diffNow().hp));
+  this.bossHp = this.bossMax;
+  this.diff = diffNow();
+
+  this.baseAw = this.boss.arenaW;
+  this.baseAh = this.boss.arenaH;
+  this.tAw = this.baseAw;
+  this.tAh = this.baseAh;
+  this.ax = LAY.cx - this.baseAw / 2;
+  this.ay = LAY.arenaY;
+  this.aw = this.baseAw;
+  this.ah = this.baseAh;
+
+  this.bx = LAY.cx;
+  this.by = LAY.bossY;
+
+  this.mode = "intro";     // intro | menu | sub | fight | attack | result
+  this.sub = null;         // "act" | "item"
+  this.actsUsed = {};
+  this.turn = 0;
+  this.index = 0;
+  this.gen = null;
+  this.wait = 0;
+  this.objs = [];
+  this.timers = [];
+  this.bubble = null;
+  this.bubbleT = 0;
+  this.warn = null;
+  this.warnT = 0;
+  this.glitchAmt = 0;
+  this.bossGlitch = 0;
+  this.flipT = 0;
+  this.invT = 0;
+  this.msg = "";
+  this.msgT = 0;
+  this.hits = 0;
+  this.perfects = 0;
+  this.bossShake = 0;
+  this.bossFlash = 0;
+  this.bossAlpha = 1;
+  this.fading = false;
+  this.result = null;
+  this.resultT = 0;
+  this.introLines = this.boss.intro.slice();
+  this.introIdx = 0;
+  this.dialogueT = 0;
+  this.dialogueShown = 0;
+  this.paused = false;
+  this.timeAlive = 0;
+  this.attackCount = 0;
+  this.slowFx = 1;
+  this.slowT = 0;
+  this.invertT = 0;
+  this.arenaShake = 0;
+  this.enraged = false;
+  this.hurtFlash = 0;
+  this.startDelay = 0.6;
+
+  this.fight = { ind: 0, dir: 1, active: false };
+  this.speedMul = 1;
+
+  this.bossArt = ART[this.boss.artKey].cv;
+  this.startIntro();
+}
+
+/* ---------------- lifecycle ---------------- */
+BattleScene.prototype.startIntro = function () {
+  this.mode = "intro";
+  this.introIdx = 0;
+  this.dialogueT = 0;
+  this.dialogueShown = 0;
+  var track = this.boss.id === "error" ? "error" : "battle";
+  if (!Audio2.playTrack(track, this.boss.theme)) Audio2.playMusic(this.boss.theme);
+};
+
+BattleScene.prototype.finishIntro = function () {
+  this.mode = "menu";
+  this.sub = null;
+  this.buildMenu();
+};
+
+BattleScene.prototype.currentIntroLine = function () {
+  if (this.introIdx >= this.introLines.length) return null;
+  return this.introLines[this.introIdx];
+};
+
+/* ---------------- menu buttons ---------------- */
+BattleScene.prototype.buildMenu = function () {
+  BTN.length = 0;
+  var labels = ["FIGHT", "ACT", "ITEM", "MERCY"];
+  var n = 4, gap = 8, m = 14;
+  var w = (W - m * 2 - gap * (n - 1)) / n;
+  for (var i = 0; i < n; i++) {
+    var x = m + i * (w + gap);
+    addBtn("menu" + i, x, LAY.btnY, w, LAY.btnH, labels[i], i === 3 && this.mercyReady() ? "СЕЙЧАС" : null);
+  }
+  addBtn("pause", W - 56, 8, 44, 30, "II");
+};
+
+BattleScene.prototype.mercyReady = function () {
+  var allActs = true;
+  for (var i = 0; i < this.boss.acts.length; i++) {
+    if (!this.actsUsed[this.boss.acts[i].id]) { allActs = false; break; }
+  }
+  return allActs && this.bossHp <= this.bossMax * (this.diff ? this.diff.mercy : 0.32);
+};
+
+BattleScene.prototype.actCount = function () {
+  var n = 0;
+  for (var k in this.actsUsed) if (this.actsUsed[k]) n++;
+  return n;
+};
+
+/* ---------------- input ---------------- */
+/* ---------------- action button + parry ---------------- */
+var ACT_BTN = [262, 716, 200, 88];   // x, y, w, h of the single action button (bottom right)
+var ACT_MODES = { green: true, blue: true, yellow: true, red: true };
+var ACT_LABEL = { green: "ЗАЩИТА", blue: "ПРЫЖОК", yellow: "СТРЕЛЯТЬ", red: "ПАРИРОВАТЬ" };
+
+BattleScene.prototype.onActPress = function (id) {
+  var s = this.soul;
+  Audio2.sfx("select");
+  if (s.mode === "green") { this.actHold = id; this.greenHold = true; }
+  else if (s.mode === "blue") { if (s.onGround) { s.vy = -235; s.onGround = false; } }
+  else if (s.mode === "yellow") this.shootSoul();
+  else if (s.mode === "red") { this.parryT = 0.28; FX.text(s.x, s.y - 22, "ПАРИ", "#ff2b45"); }
+};
+
+/* direction of the joystick (or arrow keys), used as the deflection direction */
+BattleScene.prototype.stickDir = function () {
+  var st = this.stick, kx = 0, ky = 0;
+  if (st.active) { kx = st.dx; ky = st.dy; }
+  else {
+    if (this.keys["arrowleft"] || this.keys["a"]) kx -= 1;
+    if (this.keys["arrowright"] || this.keys["d"]) kx += 1;
+    if (this.keys["arrowup"] || this.keys["w"]) ky -= 1;
+    if (this.keys["arrowdown"] || this.keys["s"]) ky += 1;
+  }
+  if (this.invertT > 0) { kx = -kx; ky = -ky; }
+  var m = Math.sqrt(kx * kx + ky * ky);
+  if (m < 0.2) return { x: 0, y: -1 };          // no direction given: send it up, toward the boss
+  return { x: kx / m, y: ky / m };
+};
+
+/* a bullet that would have hit the soul is sent back along the joystick direction;
+   it deals to the boss the same damage it would have dealt to the player */
+BattleScene.prototype.parryBullet = function (o) {
+  var d = this.stickDir();
+  var sp = Math.max(300, Math.sqrt(o.vx * o.vx + o.vy * o.vy));
+  o.parried = true;
+  o.mirror = false;
+  o.reverseAt = null;
+  o.bounce = 0;
+  o.life = Math.max(o.life, 2);
+  o.dmg = Math.max(1, Math.round(this.boss.damage * this.diff.dmg));
+  o.vx = d.x * sp;
+  o.vy = d.y * sp;
+  Audio2.sfx("confirm");
+  FX.spawn(this.soul.x, this.soul.y, 8, { color: "#ff2b45", spdMax: 120, life: 0.4 });
+};
+
+BattleScene.prototype.hitBossWithParry = function (n) {
+  FX.spawn(this.bx, this.by, 10, { color: "#ff2b45", spdMax: 160, life: 0.5 });
+  FX.text(this.bx, this.by - 30, "-" + n, "#ff2b45");
+  Audio2.sfx("hit");
+  this.bossFlash = 0.2;
+  this.damageBoss(n);
+  if (this.bossHp <= 0) this.win("kill");
+};
+
+BattleScene.prototype.drawActButton = function (c) {
+  if (this.mode !== "attack" || !ACT_MODES[this.soul.mode]) return;
+  var mode = this.soul.mode, col = SOUL_COLORS[mode] || "#ffffff";
+  var pressed = (mode === "green" && this.actHold !== null) || (mode === "red" && this.parryT > 0);
+  var r = ACT_BTN;
+  c.globalAlpha = pressed ? 0.9 : 0.55;
+  box(c, r[0], r[1], r[2], r[3], "rgba(0,0,0,0.6)");
+  c.globalAlpha = pressed ? 1 : 0.8;
+  frame(c, r[0], r[1], r[2], r[3], col, pressed ? 4 : 2);
+  c.globalAlpha = 1;
+  txt(c, ACT_LABEL[mode], r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 13, col, "center", true);
+};
+
+BattleScene.prototype.pointerDown = function (x, y, id) {
+  if (this.paused) { this.handlePauseClick(x, y); return; }
+  if (this.mode !== "result" && inRect(x, y, [W - 56, 8, 44, 30])) { this.setPaused(true); return; }
+
+  if (this.mode === "intro") { this.advanceIntro(); return; }
+  if (this.mode === "result") { this.resultContinue(); return; }
+  if (this.mode === "fight") { this.stopFightBar(); return; }
+  if (this.mode === "attack") {
+    if (ACT_MODES[this.soul.mode] && inRect(x, y, ACT_BTN)) { this.onActPress(id); return; }
+    this.onArenaDown(x, y, id);
+    return;
+  }
+
+  if (this.mode === "menu" || this.mode === "sub") {
+    for (var i = 0; i < BTN.length; i++) {
+      if (inRect(x, y, BTN[i].r)) { this.onButton(BTN[i].id); return; }
+    }
+  }
+};
+
+BattleScene.prototype.pointerMove = function (x, y, id) {
+  if (this.stick.id !== null && id === this.stick.id) this.steerStick(x, y);
+};
+
+BattleScene.prototype.pointerUp = function (x, y, id) {
+  if (this.actHold !== null && this.actHold === id) this.actHold = null;
+  if (this.stick.id !== null && id === this.stick.id) {
+    this.stick.active = false;
+    this.stick.id = null;
+    this.stick.dx = 0;
+    this.stick.dy = 0;
+    this.greenHold = false;
+  }
+  if (this.dragId === id) { this.dragId = null; this.touchX = null; this.touchY = null; }
+};
+
+BattleScene.prototype.steerStick = function (x, y) {
+  var st = this.stick;
+  var dx = x - st.cx, dy = y - st.cy;
+  var d = Math.sqrt(dx * dx + dy * dy);
+  if (d < 1) { st.dx = 0; st.dy = 0; return; }
+  var m = Math.min(1, d / st.r);
+  st.dx = (dx / d) * m;
+  st.dy = (dy / d) * m;
+};
+
+BattleScene.prototype.onArenaDown = function (x, y, id) {
+  var st = this.stick;
+  // a generous grab area around the stick so a thumb does not have to be exact
+  if (dist(x, y, st.cx, st.cy) < st.r * 1.9 && (st.id === null || st.id === id)) {
+    st.id = id;
+    st.active = true;
+    this.steerStick(x, y);
+    return;
+  }
+  // tapping the arena itself: jump in blue mode, fire in yellow mode
+  var s = this.soul;
+  if (s.mode === "blue" && s.onGround) s.vy = -235;
+  if (s.mode === "yellow" && inRect(x, y, [this.ax, this.ay, this.aw, this.ah])) this.shootSoul();
+};
+
+BattleScene.prototype.onButton = function (id) {
+  Audio2.sfx("select");
+  if (id === "pause") { this.setPaused(true); return; }
+  if (this.mode === "result") { this.resultContinue(); return; }
+
+  if (id === "menu0") { this.startFightBar(); return; }
+  if (id === "menu1") { this.mode = "sub"; this.sub = "act"; this.buildSubMenu(); return; }
+  if (id === "menu2") { this.mode = "sub"; this.sub = "item"; this.buildSubMenu(); return; }
+  if (id === "menu3") { this.doMercy(); return; }
+
+  if (id.indexOf("act") === 0) { this.doAct(parseInt(id.substr(3), 10)); return; }
+  if (id.indexOf("item") === 0) { this.doItem(parseInt(id.substr(4), 10)); return; }
+  if (id === "back") { this.mode = "menu"; this.buildMenu(); return; }
+};
+
+BattleScene.prototype.buildSubMenu = function () {
+  BTN.length = 0;
+  var px = LAY.subX, py = LAY.subY, pw = LAY.subW, ph = LAY.subH;
+  var rowH = 40, rowGap = 8, top = py + 56;
+  if (this.sub === "act") {
+    for (var i = 0; i < this.boss.acts.length; i++) {
+      var a = this.boss.acts[i];
+      var done = !!this.actsUsed[a.id];
+      addBtn("act" + i, px + 20, top + i * (rowH + rowGap), pw - 40, rowH, (done ? "\u2713 " : "") + a.label, null);
+    }
+  } else {
+    var order = ["cookie", "tea", "candy"];
+    for (var j = 0; j < order.length; j++) {
+      var it = ITEMS[order[j]];
+      var cnt = Save.data.items[it.id] || 0;
+      addBtn("item" + j, px + 20, top + j * (rowH + rowGap), pw - 40, rowH, it.name, "x" + cnt + "   +" + it.heal + " HP");
+    }
+  }
+  addBtn("back", px + pw / 2 - 70, py + ph - 48, 140, 34, "НАЗАД");
+};
+
+/* ---------------- FIGHT timing bar ---------------- */
+BattleScene.prototype.startFightBar = function () {
+  this.mode = "fight";
+  this.fight.ind = 0;
+  this.fight.dir = 1;
+  this.fight.active = true;
+  Audio2.sfx("confirm");
+};
+
+BattleScene.prototype.stopFightBar = function () {
+  if (!this.fight.active) return;
+  this.fight.active = false;
+  this.mode = "wait";
+  var v = this.fight.ind;
+  var perfect = Math.abs(v - 0.5) < 0.05;
+  var good = Math.abs(v - 0.5) < 0.19;
+  var dmg = perfect ? 12 : (good ? 8 : 4);
+  if (perfect) this.perfects++;
+  this.hits++;
+  Audio2.sfx(perfect ? "crit" : "hit");
+  this.bossFlash = 0.22;
+  this.bossShake = perfect ? 9 : 5;
+  this.arenaShake = perfect ? 6 : 3;
+  var sx = this.bx, sy = this.by;
+  FX.spawn(sx, sy, perfect ? 22 : 12, { color: perfect ? "#ffd23f" : "#ffffff", spdMax: 200, life: 0.6 });
+  FX.text(sx, sy - 30, "-" + dmg, perfect ? "#ffd23f" : "#ffffff");
+  this.damageBoss(dmg);
+  if (perfect) G.shake = Math.max(G.shake, 7);
+
+  var self = this;
+  this.timers.push({ t: 0.75, fn: function () {
+    if (self.bossHp <= 0) { self.win("kill"); }
+    else { self.beginAttack(); }
+  } });
+};
+
+/* ---------------- actions ---------------- */
+BattleScene.prototype.doAct = function (i) {
+  var a = this.boss.acts[i];
+  if (!a) return;
+  var first = !this.actsUsed[a.id];
+  this.actsUsed[a.id] = true;
+  if (first) { Save.data.stats.totalActs = (Save.data.stats.totalActs || 0) + 1; Save.write(); }
+  var self = this;
+  this.mode = "wait";
+  BTN.length = 0;
+  this.bubble = { who: "ACT", text: a.line };
+  this.bubbleT = 3.4;
+  Audio2.sfx("confirm");
+  var delay = 3.4;
+  if (this.mercyReady() && first) {
+    delay = 4.6;
+    this.timers.push({ t: 2.2, fn: function () {
+      self.bubble = { who: self.boss.name, text: self.boss.readyLine };
+      self.bubbleT = 2.8;
+      Audio2.sfx("spare");
+    } });
+  }
+  this.timers.push({ t: delay, fn: function () { self.beginAttack(); } });
+  this.buildMenu();
+};
+
+BattleScene.prototype.doItem = function (i) {
+  var order = ["cookie", "tea", "candy"];
+  var id = order[i];
+  if (!id) return;
+  var it = ITEMS[id];
+  var cnt = Save.data.items[id] || 0;
+  if (cnt <= 0) {
+    this.bubble = { who: "ITEM", text: "* У тебя больше нет " + it.name.toLowerCase() + "." };
+    this.bubbleT = 1.8;
+    Audio2.sfx("back");
+    return;
+  }
+  Save.data.items[id] = cnt - 1;
+  Save.write();
+  var healed = Math.min(it.heal, this.maxHp - this.hp);
+  this.hp += healed;
+  Audio2.sfx("heal");
+  FX.spawn(this.soul.x, this.soul.y, 14, { color: "#7ad6a0", spdMax: 70, life: 0.7 });
+  FX.text(this.soul.x, this.soul.y - 18, "+" + healed, "#7ad6a0");
+  this.bubble = { who: "ITEM", text: "* " + it.name + ". " + it.desc + (healed < it.heal ? " (+" + healed + ")" : "") };
+  this.bubbleT = 2.4;
+  this.mode = "wait";
+  var self = this;
+  this.timers.push({ t: 2.4, fn: function () { self.beginAttack(); } });
+  this.buildMenu();
+};
+
+BattleScene.prototype.doMercy = function () {
+  if (this.mercyReady()) { this.win("spare"); return; }
+  // explain why not, do not silently skip
+  var missing = [];
+  for (var i = 0; i < this.boss.acts.length; i++) {
+    if (!this.actsUsed[this.boss.acts[i].id]) missing.push(this.boss.acts[i].label.toLowerCase());
+  }
+  var text;
+  if (missing.length && this.bossHp > this.bossMax * 0.32) {
+    text = "* Ты ещё не понял этого существа.\n* И оно ещё полно сил.";
+  } else if (missing.length) {
+    text = "* Оно уже почти сломлено.\n* Но ты всё ещё не знаешь его: " + missing[0] + ".";
+  } else {
+    text = "* Оно ещё сопротивляется.\n* Нужно ослабить его, но не убить.";
+  }
+  this.bubble = { who: "MERCY", text: text };
+  this.bubbleT = 2.4;
+  Audio2.sfx("back");
+  var self = this;
+  this.timers.push({ t: 1.9, fn: function () { self.beginAttack(); } });
+  this.mode = "wait";
+  this.buildMenu();
+};
+
+/* ---------------- damage ---------------- */
+BattleScene.prototype.damageBoss = function (n) {
+  this.bossHp = Math.max(0, this.bossHp - n);
+  if (!this.enraged && this.bossHp <= this.bossMax * 0.5) {
+    this.enraged = true;
+    this.speedMul = 1.22;
+    this.bubble = { who: this.boss.name, text: "* " + choice(this.boss.taunts) };
+    this.bubbleT = 1.6;
+  }
+};
+
+BattleScene.prototype.damagePlayer = function (n) {
+  if (this.soul.inv > 0 || this.fading || this.mode === "result") return;
+  if (this.soul.mode === "green" && this.soul.shieldHold) {
+    this.soul.inv = 0.35;
+    Audio2.sfx("back");
+    FX.text(this.soul.x, this.soul.y - 14, "BLOCK", "#4fe07a");
+    return;
+  }
+  n = Math.max(1, Math.round(n * this.diff.dmg));
+  this.hp -= n;
+  this.soul.inv = 0.95;
+  this.hurtFlash = 0.25;
+  G.shake = 6;
+  Audio2.sfx("hurt");
+  FX.spawn(this.soul.x, this.soul.y, 12, { color: "#ff2b45", spdMax: 90, life: 0.5 });
+  this.arenaShake = 4;
+  if (this.hp <= 0) {
+    this.hp = 0;
+    this.lose();
+  }
+};
+
+BattleScene.prototype.lose = function () {
+  if (this.fading) return;
+  this.fading = true;
+  this.mode = "dying";
+  this.resetStick();
+  Audio2.sfx("death");
+  Save.data.stats.deaths = (Save.data.stats.deaths || 0) + 1;
+  Save.write();
+  FX.spawn(this.soul.x, this.soul.y, 40, { color: "#ff2b45", spdMax: 190, life: 1.0 });
+  var self = this;
+  this.timers.push({ t: 1.5, fn: function () {
+    Game.onPlayerDeath(self.bossId);
+  } });
+};
+
+/* ---------------- attack phase ---------------- */
+BattleScene.prototype.beginAttack = function () {
+  this.mode = "attack";
+  this.sub = null;
+  BTN.length = 0;
+  addBtn("pause", W - 56, 8, 44, 30, "II");
+  this.turn++;
+  this.attackCount++;
+  this.objs.length = 0;
+  this.dragId = null;
+  this.touchX = null;
+  this.soul.inv = Math.max(this.soul.inv, 0.35);
+  var total = this.boss.attacks.length;
+  var pick = (this.attackCount - 1) % total;
+  if (this.enraged && this.attackCount % 3 === 0) pick = irnd(0, total - 1);
+  var fn = this.boss.attacks[pick];
+  this.gen = fn(this);
+  this.wait = 0.35;
+  this.attackTime = 0;
+  if (Math.random() < 0.6) {
+    this.bubble = { who: this.boss.name, text: choice(this.boss.taunts) };
+    this.bubbleT = 2.2;
+  }
+  Audio2.sfx("warn");
+};
+
+BattleScene.prototype.resetStick = function () {
+  var st = this.stick;
+  st.active = false;
+  st.id = null;
+  st.dx = 0;
+  st.dy = 0;
+  this.greenHold = false;
+};
+
+BattleScene.prototype.endAttack = function () {
+  this.mode = "menu";
+  this.gen = null;
+  this.objs.length = 0;
+  this.resetStick();
+  this.soul.mode = "red";
+  this.soul.shieldHold = false;
+  this.soul.modeTimer = 0;
+  this.soul.vy = 0;
+  this.slowFx = 1;
+  this.slowT = 0;
+  this.invertT = 0;
+  this.flipT = 0;
+  this.tAw = this.baseAw;
+  this.tAh = this.baseAh;
+  this.buildMenu();
+};
+
+/* ---------------- bullets API (used by boss generators) ---------------- */
+BattleScene.prototype.spawnBullet = function (o) {
+  var k = this.diff ? this.diff.speed : 1;
+  var b = {
+    kind: "bullet",
+    x: o.x, y: o.y, vx: (o.vx || 0) * k, vy: (o.vy || 0) * k,
+    r: o.r || 4, color: o.color || "#fff", type: o.type || "circle",
+    life: o.life || 8, age: 0, spin: o.spin || 0, angle: 0,
+    bounce: o.bounce || 0, reverseAt: o.reverseAt || 0, reversed: false,
+    mirror: !!o.mirror, delay: o.delay || 0, ox: 0, oy: 0
+  };
+  if (b.mirror) {
+    b.mx = o.x; b.my = o.y;
+    b.ox = o.x - this.soul.x;
+    b.oy = o.y - this.soul.y;
+  }
+  this.objs.push(b);
+  return b;
+};
+
+BattleScene.prototype.aimBullet = function (x, y, speed, o) {
+  o = o || {};
+  var ang = Math.atan2(this.soul.y - y, this.soul.x - x);
+  return this.spawnBullet({
+    x: x, y: y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,    r: o.r || 4, color: o.color || "#fff", type: o.type || "circle", life: o.life || 8
+  });
+};
+
+BattleScene.prototype.ring = function (x, y, count, speed, o) {
+  o = o || {};
+  for (var i = 0; i < count; i++) {
+    var a = (i / count) * 6.2832 + (o.offset || 0);
+    this.spawnBullet({
+      x: x, y: y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+      r: o.r || 4, color: o.color || "#fff", type: o.type || "circle", life: o.life || 9
+    });
+  }
+};
+
+BattleScene.prototype.laserAt = function (orient, pos, warn, dur, color) {
+  this.objs.push({ kind: "laser", orient: orient, pos: pos, warn: warn, dur: dur, age: 0, color: color || "#fff", hitOnce: false });
+};
+
+BattleScene.prototype.beam = function (x, y, angle, warn, dur, color, radius) {
+  this.objs.push({ kind: "beam", x: x, y: y, angle: angle, warn: warn, dur: dur, age: 0, color: color || "#fff", radius: radius || 420 });
+};
+
+BattleScene.prototype.warnZone = function (x, y, w, h, warn, dur, color) {
+  this.objs.push({ kind: "zone", x: x, y: y, w: w, h: h, warn: warn, dur: dur, age: 0, color: color || "#fff" });
+};
+
+BattleScene.prototype.hazard = function (x, y, w, h, secs, color) {
+  this.objs.push({ kind: "hazard", x: x, y: y, w: w, h: h, life: secs, age: 0, color: color || "#4e5c22" });
+};
+
+BattleScene.prototype.fakeSafe = function (x, y, w, h, secs) {
+  this.objs.push({ kind: "fake", x: x, y: y, w: w, h: h, life: secs, age: 0 });
+};
+
+BattleScene.prototype.delayed = function (t, fn, a, b2) {
+  this.timers.push({ t: t, fn: function () { fn(a, b2); } });
+};
+
+BattleScene.prototype.teleport = function () {
+  this.bossAlpha = 0;
+  var self = this;
+  this.timers.push({ t: 0.22, fn: function () {
+    self.bx = rnd(self.ax + 70, self.ax + self.aw - 70);
+    self.by = rnd(self.ay - 46, self.ay + 40);
+    self.bossAlpha = 1;
+  } });
+};
+
+BattleScene.prototype.say = function (t) {
+  this.bubble = { who: this.boss.name, text: t };
+  this.bubbleT = 2.4;
+  if (!Audio2.speak(t, this.boss.name)) Audio2.voice(voiceHz(this.boss.name));
+};
+BattleScene.prototype.warnText = function (t, dur) { this.warn = t; this.warnT = dur || 1; Audio2.sfx("warn"); };
+BattleScene.prototype.shakeIt = function (n) { G.shake = Math.max(G.shake, n); };
+BattleScene.prototype.glitch = function (amt, dur) { this.glitchAmt = Math.max(this.glitchAmt, amt); this.glitchT = dur || 0.3; };
+BattleScene.prototype.flipScreen = function (dur) { this.flipT = dur; };
+BattleScene.prototype.invert = function (dur) { this.invertT = dur; };
+BattleScene.prototype.slowSoul = function (mul, dur) { this.slowFx = mul; this.slowT = dur; };
+BattleScene.prototype.setArena = function (w, h, dur) { this.tAw = w; this.tAh = h; };
+BattleScene.prototype.setSoulMode = function (m, dur) {
+  this.soul.mode = m;
+  this.soul.modeTimer = dur || 6;
+  this.soul.shieldHold = false;
+  if (m === "blue") { this.soul.vy = 0; this.soul.onGround = false; }
+};
+
+/* ---------------- update ---------------- */
+BattleScene.prototype.update = function (dt) {
+  if (this.paused) return;
+  this.timeAlive += dt;
+
+  // timers
+  for (var i = this.timers.length - 1; i >= 0; i--) {
+    this.timers[i].t -= dt;
+    if (this.timers[i].t <= 0) {
+      var f = this.timers[i].fn;
+      this.timers.splice(i, 1);
+      f();
+    }
+  }
+
+  if (this.bubbleT > 0) this.bubbleT -= dt;
+  if (this.warnT > 0) this.warnT -= dt;
+  if (this.msgT > 0) this.msgT -= dt;
+  if (this.hurtFlash > 0) this.hurtFlash -= dt;
+  if (this.bossFlash > 0) this.bossFlash -= dt;
+  if (this.bossShake > 0) this.bossShake = Math.max(0, this.bossShake - dt * 30);
+  if (this.arenaShake > 0) this.arenaShake = Math.max(0, this.arenaShake - dt * 18);
+  if (this.glitchT > 0) { this.glitchT -= dt; this.glitchAmt = Math.max(0, this.glitchAmt - dt * 1.6); } else this.glitchAmt = 0;
+  if (this.flipT > 0) this.flipT -= dt;
+  if (this.invertT > 0) this.invertT -= dt;
+
+  // intro dialogue typing
+  if (this.mode === "intro") {
+    this.dialogueT += dt;
+    var line = this.currentIntroLine();
+    if (line) {
+      if (line !== this.introSpoken) { this.introSpoken = line; this.introClip = Audio2.speak(line.text, line.who); }
+      var shown = Math.floor(this.dialogueT * 45);
+      if (shown > this.dialogueShown) {
+        if (shown % 3 === 0 && !this.introClip) {
+          var hz = voiceHz(line.who || "");
+          if (hz) Audio2.voice(hz); else Audio2.sfx("text");
+        }
+        this.dialogueShown = shown;
+      }
+    }
+  }
+
+  // fight bar
+  if (this.mode === "fight" && this.fight.active) {
+    this.fight.ind += this.fight.dir * dt * 1.55;
+    if (this.fight.ind >= 1) { this.fight.ind = 1; this.fight.dir = -1; }
+    if (this.fight.ind <= 0) { this.fight.ind = 0; this.fight.dir = 1; }
+  }
+
+  // arena animation
+  var prevAw = this.aw, prevAh = this.ah;
+  this.aw = lerp(this.aw, this.tAw, Math.min(1, dt * 5));
+  this.ah = lerp(this.ah, this.tAh, Math.min(1, dt * 5));
+  if (Math.abs(this.aw - prevAw) > 0.5 || Math.abs(this.ah - prevAh) > 0.5) {
+    this.ax = LAY.cx - this.aw / 2;
+    this.ay = LAY.arenaY;
+  }
+
+  // soul
+  this.updateSoul(dt);
+
+  // attack generator
+  if (this.mode === "attack") {
+    this.attackTime += dt;
+    if (this.gen) {
+      this.wait -= dt;
+      var guard = 0;
+      while (this.wait <= 0 && this.gen && guard++ < 8) {
+        var r = this.gen.next();
+        if (r.done) { this.gen = null; this.wait = 0.001; }
+        else this.wait += (typeof r.value === "number" ? r.value : 0.3) / this.speedMul;
+      }
+    }
+    if (!this.gen && this.objs.length === 0) {
+      this.endAttack();
+    }
+    if (!this.gen && this.attackTime > 26) {
+      this.objs.length = 0;
+      this.endAttack();
+    }
+  }
+
+  this.updateObjects(dt);
+
+  if (this.result) {
+    this.resultT += dt;
+  }
+};
+
+BattleScene.prototype.updateSoul = function (dt) {
+  var s = this.soul;
+  if (this.slowT > 0) {
+    this.slowT -= dt;
+    if (this.slowT <= 0) { this.slowT = 0; this.slowFx = 1; }
+  }
+  if (this.mode !== "attack") {
+    // idle hover in arena centre-ish
+    s.x = lerp(s.x, LAY.cx, Math.min(1, dt * 4));
+    s.y = lerp(s.y, LAY.arenaY + this.ah / 2, Math.min(1, dt * 4));
+  }
+  if (s.inv > 0) s.inv -= dt;
+
+  var spd = 250 * this.slowFx;
+  if (this.mode === "attack") {
+    // direction: on-screen stick, or keyboard for desktop testing
+    var kx = 0, ky = 0;
+    if (this.keys["arrowleft"] || this.keys["a"]) kx -= 1;
+    if (this.keys["arrowright"] || this.keys["d"]) kx += 1;
+    if (this.keys["arrowup"] || this.keys["w"]) ky -= 1;
+    if (this.keys["arrowdown"] || this.keys["s"]) ky += 1;
+    var st = this.stick;
+    if (st.active) { kx = st.dx; ky = st.dy; }
+    if (this.invertT > 0) { kx = -kx; ky = -ky; }
+    var mag = Math.sqrt(kx * kx + ky * ky);
+    if (mag > 1) mag = 1;
+
+    if (s.mode === "green") {
+      // shield: hold the stick to block, no movement
+      this.greenHold = st.active || !!this.keys[" "] || this.actHold !== null;
+    } else if (s.mode === "blue") {
+      // gravity: horizontal only, push up to jump
+      if (mag > 0.12) s.x += (kx / mag) * spd * mag * dt;
+      if (ky < -0.45 && s.onGround && (st.active || this.keys["arrowup"] || this.keys["w"])) {
+        s.vy = -235;
+        s.onGround = false;
+      }
+      s.vy += 620 * dt;
+      s.y += s.vy * dt;
+      if (s.y >= this.ay + this.ah - 8) { s.y = this.ay + this.ah - 8; s.vy = 0; s.onGround = true; }
+      else s.onGround = false;
+    } else {
+      if (mag > 0.12) {
+        s.x += (kx / mag) * spd * mag * dt;
+        if (s.mode !== "purple") s.y += (ky / mag) * spd * mag * dt;
+      }
+      if (s.mode === "purple") {
+        var lanes = 3;
+        var laneH = this.ah / lanes;
+        if (Math.abs(ky) > 0.35) s.y += ky * spd * dt;
+        else {
+          var li = clamp(Math.round((s.y - this.ay - laneH / 2) / laneH), 0, lanes - 1);
+          s.y = lerp(s.y, this.ay + laneH * li + laneH / 2, Math.min(1, dt * 8));
+        }
+      }
+    }
+
+    // yellow: holding the stick fires upward and knocks bullets out
+    if (s.mode === "yellow" && (st.active || this.keys[" "])) this.shootSoul();
+  }
+
+  s.x = clamp(s.x, this.ax + 6, this.ax + this.aw - 6);
+  s.y = clamp(s.y, this.ay + 6, this.ay + this.ah - 6);
+
+  if (s.modeTimer > 0) {
+    s.modeTimer -= dt;
+    if (s.modeTimer <= 0 && s.mode !== "red") { s.mode = "red"; s.shieldHold = false; }
+  }
+  if (s.shootCd > 0) s.shootCd -= dt;
+  if (this.parryT > 0) this.parryT -= dt;
+  if (s.mode === "green") s.shieldHold = !!(this.greenHold || this.keys[" "]);
+};
+
+BattleScene.prototype.shootSoul = function () {
+  if (this.soul.shootCd > 0) return;
+  this.soul.shootCd = 0.22;
+  Audio2.sfx("shoot");
+  this.objs.push({ kind: "shot", x: this.soul.x, y: this.soul.y, vy: -420, age: 0, life: 1.6 });
+};
+
+BattleScene.prototype.updateObjects = function (dt) {
+  var s = this.soul;
+  for (var i = this.objs.length - 1; i >= 0; i--) {
+    var o = this.objs[i];
+    o.age += dt;
+    var dead = false;
+
+    if (o.kind === "bullet") {
+      if (o.delay > 0) { o.delay -= dt; continue; }
+      if (o.mirror && !o.parried) {
+        o.targetX = this.soul.x + o.ox;
+        o.targetY = this.soul.y + o.oy;
+        o.x = lerp(o.x, o.targetX, Math.min(1, dt * 1.2));
+        o.y = lerp(o.y, o.targetY, Math.min(1, dt * 1.2));
+        o.vx = 0; o.vy = 0;
+      }
+      o.x += o.vx * dt;
+      o.y += o.vy * dt;
+      o.angle += o.spin * dt;
+      if (o.reverseAt && !o.reversed && o.x >= o.reverseAt) { o.reversed = true; o.vx = -Math.abs(o.vx); }
+      if (o.bounce > 0) {
+        if (o.x < this.ax + o.r) { o.x = this.ax + o.r; o.vx = Math.abs(o.vx); o.bounce--; }
+        if (o.x > this.ax + this.aw - o.r) { o.x = this.ax + this.aw - o.r; o.vx = -Math.abs(o.vx); o.bounce--; }
+        if (o.y < this.ay + o.r) { o.y = this.ay + o.r; o.vy = Math.abs(o.vy); o.bounce--; }
+        if (o.y > this.ay + this.ah - o.r) { o.y = this.ay + this.ah - o.r; o.vy = -Math.abs(o.vy); o.bounce--; }
+      }
+      o.life -= dt;
+      if (o.life <= 0) dead = true;
+      if (o.x < this.ax - 90 || o.x > this.ax + this.aw + 90 || o.y < this.ay - 130 || o.y > this.ay + this.ah + 90) dead = true;
+      if (!dead && o.parried && dist(o.x, o.y, this.bx, this.by) < 46 + o.r) {
+        this.hitBossWithParry(o.dmg);
+        dead = true;
+      }
+      if (!dead && this.mode === "attack" && !o.parried && dist(o.x, o.y, s.x, s.y) < o.r + s.r) {
+        if (this.parryT > 0) this.parryBullet(o);
+        else {
+          this.damagePlayer(this.boss.damage);
+          dead = true;
+        }
+      }
+    }
+    else if (o.kind === "shot") {
+      o.y += o.vy * dt;
+      o.life -= dt;
+      if (o.life <= 0 || o.y < this.ay) dead = true;
+      for (var j = this.objs.length - 1; j >= 0; j--) {
+        var t2 = this.objs[j];
+        if (t2.kind === "bullet" && dist(o.x, o.y, t2.x, t2.y) < t2.r + 6) {
+          FX.spawn(t2.x, t2.y, 5, { color: "#ffd23f", spdMax: 60, life: 0.3 });
+          this.objs.splice(j, 1);
+          dead = true;
+          break;
+        }
+      }
+    }
+    else if (o.kind === "laser") {
+      var total = o.warn + o.dur;
+      if (o.age >= o.warn && o.age < total) {
+        var hit = false;
+        if (o.orient === "h") hit = Math.abs(s.y - o.pos) < 7 + s.r;
+        else hit = Math.abs(s.x - o.pos) < 7 + s.r;
+        if (hit && !o.hitOnce) { this.damagePlayer(this.boss.damage); o.hitOnce = true; }
+      }
+      if (o.age > total + 0.15) dead = true;
+    }
+    else if (o.kind === "beam") {
+      var tt = o.warn + o.dur;
+      if (o.age >= o.warn && o.age < tt) {
+        var dx = s.x - o.x, dy = s.y - o.y;
+        var proj = dx * Math.cos(o.angle) + dy * Math.sin(o.angle);
+        var perp = Math.abs(-dx * Math.sin(o.angle) + dy * Math.cos(o.angle));
+        if (proj > 0 && proj < o.radius && perp < 9 + s.r && !o.hitOnce) {
+          this.damagePlayer(this.boss.damage); o.hitOnce = true;
+        }
+      }
+      if (o.age > tt + 0.15) dead = true;
+    }
+    else if (o.kind === "zone") {
+      if (o.age > o.warn + o.dur + 0.08) dead = true;
+      else if (o.age >= o.warn && o.age < o.warn + o.dur) {
+        if (inRect(s.x, s.y, [o.x, o.y, o.w, o.h])) this.damagePlayer(this.boss.damage);
+      }
+    }
+    else if (o.kind === "hazard") {
+      o.life -= dt;
+      if (o.life <= 0) dead = true;
+      else if (inRect(s.x, s.y, [o.x + 6, o.y + 6, o.w - 12, o.h - 12])) this.damagePlayer(1);
+    }
+    else if (o.kind === "fake") {
+      o.life -= dt;
+      if (o.life <= 0) dead = true;
+      // looks safe, hurts when trusted
+      if (o.age > 0.85 && inRect(s.x, s.y, [o.x, o.y, o.w, o.h])) this.damagePlayer(this.boss.damage);
+    }
+    else if (o.kind === "boom") {
+      o.life -= dt;
+      if (o.life <= 0) dead = true;
+    }
+
+    if (dead) this.objs.splice(i, 1);
+  }
+};
+
+/* ---------------- intro dialogue ---------------- */
+BattleScene.prototype.advanceIntro = function () {
+  var line = this.currentIntroLine();
+  if (!line) { this.finishIntro(); return; }
+  var full = line.text.length;
+  if (this.dialogueShown < full - 1) {
+    this.dialogueShown = full;
+    this.dialogueT = full / 45 + 1;
+    return;
+  }
+  this.introIdx++;
+  this.dialogueT = 0;
+  this.dialogueShown = 0;
+  Audio2.sfx("move");
+  if (this.introIdx >= this.introLines.length) this.finishIntro();
+};
+
+/* ---------------- win / result ---------------- */
+BattleScene.prototype.win = function (kind) {
+  if (this.fading) return;
+  this.fading = true;
+  this.mode = "result";
+  this.gen = null;
+  this.objs.length = 0;
+  this.resetStick();
+  BTN.length = 0;
+  this.result = kind;
+  this.resultT = 0;
+  this.spared = kind === "spare";
+  Audio2.sfx(kind === "spare" ? "spare" : "death");
+  if (kind === "spare") {
+    FX.spawn(this.bx, this.by, 40, { color: this.boss.color, spdMax: 120, life: 1.4 });
+  } else {
+    FX.spawn(this.bx, this.by, 60, { color: "#ffffff", spdMax: 220, life: 1.2 });
+    G.shake = 10;
+  }
+  this.bossAlpha = kind === "spare" ? 0.85 : 0.25;
+  var self = this;
+  this.timers.push({ t: 1.6, fn: function () {
+    BTN.length = 0;
+    addBtn("result", W / 2 - 80, 520, 160, 46, "ПРОДОЛЖИТЬ");
+  } });
+};
+
+BattleScene.prototype.resultContinue = function () {
+  if (this.resultT < 0.6 || this.resultSent) return;
+  this.resultSent = true;
+  Audio2.sfx("confirm");
+  Game.onBossComplete(this.bossId, this.result === "spare");
+};
+
+/* ---------------- pause ---------------- */
+BattleScene.prototype.setPaused = function (v) {
+  this.paused = v;
+  if (v) this.resetStick();
+  BTN.length = 0;
+  if (v) {
+    addBtn("resume", W / 2 - 120, 260, 240, 48, "ПРОДОЛЖИТЬ");
+    addBtn("volup", W / 2 - 120, 322, 240, 40, "МУЗЫКА +");
+    addBtn("voldown", W / 2 - 120, 372, 240, 40, "МУЗЫКА -");
+    addBtn("quit", W / 2 - 120, 436, 240, 40, "ВЫЙТИ В МЕНЮ");
+    Audio2.sfx("select");
+  } else {
+    if (this.mode === "sub") this.buildSubMenu(); else this.buildMenu();
+    Audio2.sfx("back");
+  }
+};
+
+BattleScene.prototype.handlePauseClick = function (x, y) {
+  for (var i = 0; i < BTN.length; i++) {
+    if (!inRect(x, y, BTN[i].r)) continue;
+    var id = BTN[i].id;
+    if (id === "resume") this.setPaused(false);
+    else if (id === "volup") {
+      Save.data.settings.music = clamp(Save.data.settings.music + 0.1, 0, 1);
+      Audio2.applyVolumes(); Save.write();
+    } else if (id === "voldown") {
+      Save.data.settings.music = clamp(Save.data.settings.music - 0.1, 0, 1);
+      Audio2.applyVolumes(); Save.write();
+    } else if (id === "quit") {
+      Audio2.sfx("back");
+      Game.quitBattle();
+    }
+  }
+};
+
+/* ---------------- draw ---------------- */
+BattleScene.prototype.drawStick = function (c) {
+  if (this.mode !== "attack") return;
+  var st = this.stick;
+  var on = st.active;
+  c.globalAlpha = on ? 0.5 : 0.26;
+  c.strokeStyle = "#c9ccd8";
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(st.cx, st.cy, st.r, 0, 6.284);
+  c.stroke();
+  c.globalAlpha = on ? 0.20 : 0.10;
+  c.fillStyle = "#000000";
+  c.beginPath();
+  c.arc(st.cx, st.cy, st.r, 0, 6.284);
+  c.fill();
+  c.globalAlpha = 1;
+  // knob
+  var kx = st.cx + st.dx * st.r * 0.6;
+  var ky = st.cy + st.dy * st.r * 0.6;
+  var col = SOUL_COLORS[this.soul.mode] || SOUL_COLORS.red;
+  c.globalAlpha = on ? 0.95 : 0.7;
+  c.fillStyle = col;
+  c.beginPath();
+  c.arc(kx, ky, 25, 0, 6.284);
+  c.fill();
+  c.globalAlpha = 1;
+  // mode hint above the stick
+  var hint = "";
+  if (this.soul.mode === "blue") hint = "ВВЕРХ — ПРЫЖОК";
+  else if (this.soul.mode === "green") hint = "ДЕРЖИ — ЩИТ";
+  else if (this.soul.mode === "yellow") hint = "ДЕРЖИ — ОГОНЬ";
+  else if (this.soul.mode === "purple") hint = "ТРИ ДОРОЖКИ";
+  else if (this.soul.mode === "red") hint = "ЖМИ — ОТБЕЙ ПО СТИКУ";
+  if (hint) txt(c, hint, st.cx, st.cy - st.r - 10, 9, "#5a5f75", "center", true);
+};
+
+BattleScene.prototype.draw = function (c) {
+  var gl = this.glitchAmt;
+  BG.draw(c, this.boss.tint, G.t, 1);
+
+  if (this.flipT > 0) {
+    c.save();
+    c.translate(W, 0);
+    c.scale(-1, 1);
+  }
+
+  this.drawBoss(c);
+  this.drawArena(c);
+
+  if (this.flipT > 0) c.restore();
+
+  this.drawHUD(c);
+  this.drawStick(c);
+  this.drawActButton(c);
+
+  if (this.mode === "intro") this.drawIntro(c);
+  if (this.mode === "fight") this.drawFightBar(c);
+  if (this.mode === "sub") this.drawSubPanel(c);
+  if (this.mode === "result") this.drawResult(c);
+
+  FX.draw(c);
+
+  if (this.mode === "menu" || this.mode === "sub" || this.mode === "attack" || this.mode === "wait") {
+    if (this.bubbleT > 0 && this.bubble) this.drawBubble(c, this.bubble);
+  }
+
+  if (this.warnT > 0 && this.warn) {
+    c.globalAlpha = clamp(this.warnT * 3, 0, 1);
+    box(c, 20, 218, W - 40, 26, "rgba(20,4,8,0.9)");
+    frame(c, 20, 218, W - 40, 26, "#ff2b45", 2);
+    txt(c, this.warn, W / 2, 237, 11, "#ff2b45", "center", true);
+    c.globalAlpha = 1;
+  }
+
+  if (this.hurtFlash > 0) {
+    c.globalAlpha = this.hurtFlash * 1.4;
+    c.fillStyle = "#ff2b45";
+    c.fillRect(0, 0, W, H);
+    c.globalAlpha = 1;
+  }
+
+  if (this.paused) this.drawPause(c);
+
+  if (gl > 0.01) {
+    glitchDraw(c, c.canvas, gl * 0.8, G.t);
+  }
+};
+
+BattleScene.prototype.drawBoss = function (c) {
+  var art = ART[this.boss.artKey];
+  var cv = art.cv;
+  var scale = 4;
+  var w = cv.width * scale, h = cv.height * scale;
+  var sway = Math.sin(G.t * 1.4) * 4;
+  var x = this.bx - w / 2;
+  var y = this.by - h / 2 + sway;
+  if (this.bossShake > 0) x += rnd(-this.bossShake, this.bossShake) * 0.5;
+
+  c.globalAlpha = this.bossAlpha;
+  // glow
+  c.save();
+  c.globalAlpha = 0.10 * this.bossAlpha;
+  c.fillStyle = this.boss.color;
+  c.beginPath();
+  c.arc(this.bx, this.by + sway, 66, 0, 6.284);
+  c.fill();
+  c.restore();
+
+  c.imageSmoothingEnabled = false;
+  c.drawImage(cv, Math.round(x), Math.round(y), w, h);
+
+  if (this.bossFlash > 0) {
+    c.globalAlpha = clamp(this.bossFlash * 3, 0, 0.9);
+    c.globalCompositeOperation = "lighter";
+    c.drawImage(art.wtint, Math.round(x), Math.round(y), w, h);
+    c.globalCompositeOperation = "source-over";
+  }
+  c.globalAlpha = 1;
+
+  // orbiting shards for core
+  if (this.boss.id === "core" && this.bossHp > 0) {
+    for (var i = 0; i < 5; i++) {
+      var a = G.t * 0.9 + i * 1.25;
+      var px = this.bx + Math.cos(a) * 62;
+      var py = this.by + Math.sin(a) * 30;
+      box(c, px - 3, py - 3, 6, 6, i % 2 ? "#ffb3bb" : "#e04a5a");
+    }
+  }
+  if (this.boss.id === "time" && this.bossHp > 0) {
+    var ang = G.t * 1.8;
+    c.strokeStyle = "#f7ecc0"; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(this.bx, this.by); c.lineTo(this.bx + Math.cos(ang) * 24, this.by + Math.sin(ang) * 24); c.stroke();
+  }
+};
+
+BattleScene.prototype.drawArena = function (c) {
+  var sh = this.arenaShake;
+  var ox = sh ? rnd(-sh, sh) : 0, oy = sh ? rnd(-sh, sh) : 0;
+  var x = this.ax + ox, y = this.ay + oy, w = this.aw, h = this.ah;
+
+  box(c, x, y, w, h, "#04040a");
+  // subtle inner grid
+  c.globalAlpha = 0.06;
+  c.strokeStyle = this.boss.color;
+  c.lineWidth = 1;
+  for (var gx = 0; gx < w; gx += 24) {
+    c.beginPath(); c.moveTo(x + gx, y); c.lineTo(x + gx, y + h); c.stroke();
+  }
+  c.globalAlpha = 1;
+  frame(c, x, y, w, h, "#ffffff", 3);
+
+  // objects
+  for (var i = 0; i < this.objs.length; i++) {
+    this.drawObj(c, this.objs[i], ox, oy);
+  }
+
+  // soul
+  if (this.mode !== "result" || this.result === "spare") {
+    var blink = this.soul.inv > 0 && Math.floor(this.soul.inv * 16) % 2 === 0;
+    if (!blink) {
+      var sc = 1 + (this.soul.inv > 0 ? 0.06 : 0);
+      Gfx.drawSoul(c, this.soul.x, this.soul.y, this.soul.mode, sc, this.hurtFlash > 0);
+    }
+    if (this.soul.mode === "green" && this.soul.shieldHold) {
+      c.strokeStyle = "#4fe07a"; c.lineWidth = 2;
+      c.beginPath(); c.arc(this.soul.x, this.soul.y, 15, 0, 6.284); c.stroke();
+    }
+  }
+};
+
+BattleScene.prototype.drawObj = function (c, o, ox, oy) {
+  ox = ox || 0; oy = oy || 0;
+  if (o.kind === "bullet") {
+    if (o.delay > 0) return;
+    c.fillStyle = o.color;
+    var a = 0.35;
+    c.globalAlpha = a;
+    c.beginPath(); c.arc(o.x + ox, o.y + oy, o.r * 1.7, 0, 6.284); c.fill();
+    c.globalAlpha = 1;
+    if (o.type === "star") this.star(c, o.x + ox, o.y + oy, o.r + 2, o.color);
+    else if (o.type === "diamond" || o.type === "thorn") this.diamond(c, o.x + ox, o.y + oy, o.r + 1, o.color);
+    else if (o.type === "square") box(c, o.x + ox - o.r, o.y + oy - o.r, o.r * 2, o.r * 2, o.color);
+    else if (o.type === "flame") {
+      c.fillStyle = "#fff1c0";
+      c.beginPath(); c.arc(o.x + ox, o.y + oy, o.r * 0.55, 0, 6.284); c.fill();
+      c.fillStyle = o.color;
+      c.beginPath(); c.arc(o.x + ox, o.y + oy, o.r, 0, 6.284); c.fill();
+      c.fillStyle = "#fff1c0";
+      c.beginPath(); c.arc(o.x + ox, o.y + oy, o.r * 0.5, 0, 6.284); c.fill();
+    }
+    else if (o.type === "drop") {
+      c.beginPath();
+      c.moveTo(o.x + ox, o.y + oy - o.r * 1.6);
+      c.lineTo(o.x + ox + o.r, o.y + oy + o.r * 0.6);
+      c.lineTo(o.x + ox - o.r, o.y + oy + o.r * 0.6);
+      c.closePath(); c.fill();
+    }
+    else if (o.type === "gear") {
+      c.beginPath(); c.arc(o.x + ox, o.y + oy, o.r, 0, 6.284); c.fill();
+      c.fillStyle = "#000";
+      c.beginPath(); c.arc(o.x + ox, o.y + oy, o.r * 0.45, 0, 6.284); c.fill();
+    }
+    else if (o.type === "mirror") {
+      c.strokeStyle = o.color; c.lineWidth = 2;
+      c.strokeRect(o.x + ox - o.r, o.y + oy - o.r, o.r * 2, o.r * 2);
+      box(c, o.x + ox - 2, o.y + oy - 2, 4, 4, o.color);
+    }
+    else if (o.type === "glitch") {
+      box(c, o.x + ox - o.r, o.y + oy - o.r, o.r * 2, o.r, o.color);
+      box(c, (o.x + ox - o.r) + (Math.random() < 0.5 ? -3 : 3), o.y + oy, o.r * 2, o.r, "#ffffff");
+    }
+    else if (o.type === "blast") {
+      c.globalAlpha = clamp(1 - o.age / 0.3, 0, 1) * 0.8;
+      c.beginPath(); c.arc(o.x + ox, o.y + oy, o.r, 0, 6.284); c.fill();
+      c.globalAlpha = 1;
+    }
+    else {
+      c.beginPath(); c.arc(o.x + ox, o.y + oy, o.r, 0, 6.284); c.fill();
+      c.fillStyle = "#fff";
+      c.globalAlpha = 0.5;
+      c.beginPath(); c.arc(o.x + ox, o.y + oy, o.r * 0.4, 0, 6.284); c.fill();
+      c.globalAlpha = 1;
+    }
+  }
+  else if (o.kind === "shot") {
+    box(c, o.x + ox - 2, o.y + oy - 8, 4, 10, "#ffd23f");
+  }
+  else if (o.kind === "laser") {
+    var a2 = o.orient === "h" ? [this.ax, o.pos, this.aw, 1] : [o.pos, this.ay, 1, this.ah];
+    if (o.age < o.warn) {
+      c.globalAlpha = 0.35 + Math.sin(o.age * 30) * 0.15;
+      c.fillStyle = o.color;
+      if (o.orient === "h") c.fillRect(this.ax, o.pos - 1, this.aw, 2);
+      else c.fillRect(o.pos - 1, this.ay, 2, this.ah);
+      c.globalAlpha = 1;
+    } else {
+      c.globalAlpha = clamp(1 - (o.age - o.warn - o.dur) * 6, 0, 1);
+      c.fillStyle = o.color;
+      if (o.orient === "h") {
+        c.fillRect(this.ax, o.pos - 7, this.aw, 14);
+        c.fillStyle = "#ffffff";
+        c.fillRect(this.ax, o.pos - 2, this.aw, 4);
+      } else {
+        c.fillRect(o.pos - 7, this.ay, 14, this.ah);
+        c.fillStyle = "#ffffff";
+        c.fillRect(o.pos - 2, this.ay, 4, this.ah);
+      }
+      c.globalAlpha = 1;
+    }
+  }
+  else if (o.kind === "beam") {
+    if (o.age < o.warn) {
+      c.globalAlpha = 0.2 + Math.sin(o.age * 26) * 0.08;
+      c.strokeStyle = o.color;
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(o.x, o.y);
+      c.lineTo(o.x + Math.cos(o.angle) * o.radius, o.y + Math.sin(o.angle) * o.radius);
+      c.stroke();
+      c.globalAlpha = 1;
+    } else {
+      var k = clamp(1 - (o.age - o.warn - o.dur) * 6, 0, 1);
+      c.globalAlpha = k;
+      c.strokeStyle = o.color;
+      c.lineWidth = 18;
+      c.lineCap = "round";
+      c.beginPath(); c.moveTo(o.x, o.y);
+      c.lineTo(o.x + Math.cos(o.angle) * o.radius, o.y + Math.sin(o.angle) * o.radius);
+      c.stroke();
+      c.strokeStyle = "#fff";
+      c.lineWidth = 6;
+      c.beginPath(); c.moveTo(o.x, o.y);
+      c.lineTo(o.x + Math.cos(o.angle) * o.radius, o.y + Math.sin(o.angle) * o.radius);
+      c.stroke();
+      c.lineCap = "butt";
+      c.globalAlpha = 1;
+    }
+  }
+  else if (o.kind === "zone") {
+    var phase = o.age < o.warn ? 0 : 1;
+    if (phase === 0) {
+      c.globalAlpha = 0.25 + Math.sin(o.age * 18) * 0.1;
+      frame(c, o.x, o.y, o.w, o.h, o.color, 2);
+      c.globalAlpha = 1;
+    } else {
+      c.globalAlpha = clamp(1 - (o.age - o.warn - o.dur) * 5, 0, 1);
+      box(c, o.x, o.y, o.w, o.h, o.color);
+      c.globalAlpha = 0.9;
+      frame(c, o.x, o.y, o.w, o.h, "#fff", 2);
+      c.globalAlpha = 1;
+    }
+  }
+  else if (o.kind === "hazard") {
+    c.globalAlpha = 0.35 + Math.sin(o.age * 3) * 0.08;
+    box(c, o.x, o.y, o.w, o.h, o.color);
+    c.globalAlpha = 0.7;
+    frame(c, o.x, o.y, o.w, o.h, "#8a9a4e", 1);
+    c.globalAlpha = 1;
+    if (Math.sin(o.age * 2.2) > 0.85) {
+      box(c, o.x + o.w * 0.3, o.y + o.h * 0.4, 4, 4, "#d8e0a0");
+    }
+  }
+  else if (o.kind === "fake") {
+    var danger = o.age > 0.85;
+    c.globalAlpha = danger ? (0.30 + Math.sin(o.age * 22) * 0.12) : (0.22 + Math.sin(o.age * 8) * 0.05);
+    box(c, o.x, o.y, o.w, o.h, danger ? "#ff5f7a" : "#7dffa8");
+    c.globalAlpha = 0.8;
+    frame(c, o.x, o.y, o.w, o.h, danger ? "#ffd0d8" : "#b9ffcf", 1);
+    c.globalAlpha = 1;
+  }
+};
+
+BattleScene.prototype.star = function (c, x, y, r, col) {
+  c.fillStyle = col;
+  c.beginPath();
+  for (var i = 0; i < 8; i++) {
+    var a = (i / 8) * 6.2832;
+    var rr = i % 2 === 0 ? r * 1.5 : r * 0.6;
+    var px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+    if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+  }
+  c.closePath(); c.fill();
+};
+BattleScene.prototype.diamond = function (c, x, y, r, col) {
+  c.fillStyle = col;
+  c.beginPath();
+  c.moveTo(x, y - r * 1.5); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.5); c.lineTo(x - r, y);
+  c.closePath(); c.fill();
+};
+
+/* ---------------- HUD ---------------- */
+BattleScene.prototype.drawHUD = function (c) {
+  // boss bar
+  txt(c, this.boss.name, 16, 30, 16, "#ffffff", "left", true);
+  var ratio = clamp(this.bossHp / this.bossMax, 0, 1);
+  hpBar(c, 16, 40, W - 76, 10, ratio, this.boss.color, "#12121c");
+  if (this.mercyReady()) {
+    var pulse = 0.6 + Math.sin(G.t * 6) * 0.4;
+    c.globalAlpha = pulse;
+    txt(c, "МОЖНО ПОЩАДИТЬ", 16, 68, 11, "#ffd23f", "left", true);
+    c.globalAlpha = 1;
+  }
+
+  // pause button
+  var pr = [W - 56, 8, 44, 30];
+  box(c, pr[0], pr[1], pr[2], pr[3], "#14141f");
+  frame(c, pr[0], pr[1], pr[2], pr[3], "#5a5f75", 1);
+  box(c, pr[0] + 12, pr[1] + 8, 5, 14, "#c9ccd8");
+  box(c, pr[0] + 22, pr[1] + 8, 5, 14, "#c9ccd8");
+
+  // player hp
+  var hy = LAY.hpY;
+  txt(c, "HP", 16, hy + 12, 13, "#8a8fa8", "left", true);
+  for (var i = 0; i < this.maxHp; i++) {
+    var filled = i < this.hp;
+    box(c, 46 + i * 14, hy, 10, 10, filled ? "#ff2b45" : "#2a1220");
+  }
+  txt(c, this.hp + " / " + this.maxHp, 46 + this.maxHp * 14 + 8, hy + 10, 11, "#c9ccd8", "left");
+
+  // items quick view
+  var iy = LAY.itemY;
+  txt(c, "ПРЕДМЕТЫ", 16, iy + 11, 11, "#5a5f75", "left");
+  var order = ["cookie", "tea", "candy"];
+  for (var k = 0; k < order.length; k++) {
+    var it = ITEMS[order[k]];
+    var n = Save.data.items[it.id] || 0;
+    var px = 90 + k * 128;
+    box(c, px, iy - 2, 10, 10, n > 0 ? it.color : "#22222e");
+    txt(c, it.name + " x" + n, px + 15, iy + 8, 10, n > 0 ? "#c9ccd8" : "#3a3a4a", "left");
+  }
+
+  // menu buttons
+  if (this.mode === "menu" || this.mode === "intro" || this.mode === "wait") {
+    for (var b = 0; b < BTN.length; b++) this.drawButton(c, BTN[b]);
+  }
+};
+
+BattleScene.prototype.drawButton = function (c, b) {
+  var r = b.r;
+  var active = this.mode === "menu" || this.mode === "sub" || this.mode === "result";
+  var isMercy = b.id === "menu3";
+  var ready = isMercy && this.mercyReady();
+  var col = ready ? "#ffd23f" : "#ffffff";
+  var fill = ready ? "rgba(255,210,63,0.12)" : "rgba(20,20,30,0.85)";
+  box(c, r[0], r[1], r[2], r[3], fill);
+  frame(c, r[0], r[1], r[2], r[3], ready ? "#ffd23f" : "#c9ccd8", 2);
+  var labelY = b.sub ? r[1] + r[3] / 2 - 2 : r[1] + r[3] / 2 + 6;
+  txt(c, b.label, r[0] + r[2] / 2, labelY, 15, ready ? "#ffd23f" : "#ffffff", "center", true);
+  if (b.sub) txt(c, b.sub, r[0] + r[2] / 2, r[1] + r[3] / 2 + 15, 9, "#ffd23f", "center", true);
+};
+
+BattleScene.prototype.drawBubble = function (c, bub) {
+  var isBoss = bub.who !== "ACT" && bub.who !== "ITEM" && bub.who !== "MERCY";
+  var size = 12;
+  var maxW = LAY.bubbleW - 22;
+  var lines = wrapText(c, bub.text, maxW, size);
+  var lh = size + 5;
+  var bh = 24 + lines.length * lh;
+  var bx = LAY.bubbleX, by = LAY.bubbleY, bw = LAY.bubbleW;
+  if (by + bh > H - 20) by = H - 20 - bh;
+  c.globalAlpha = clamp(this.bubbleT * 3, 0, 1);
+  box(c, bx, by, bw, bh, "rgba(6,6,12,0.94)");
+  frame(c, bx, by, bw, bh, isBoss ? this.boss.color : "#8a8fa8", 1);
+  txt(c, bub.who, bx + 10, by + 16, 10, isBoss ? this.boss.color : "#8a8fa8", "left", true);
+  for (var i = 0; i < lines.length; i++) {
+    txt(c, lines[i], bx + 10, by + 33 + i * lh, size, "#e8e8f0", "left");
+  }
+  c.globalAlpha = 1;
+};
+
+BattleScene.prototype.drawIntro = function (c) {
+  var line = this.currentIntroLine();
+  if (!line) return;
+  box(c, 0, 470, W, 300, "rgba(4,4,8,0.94)");
+  frame(c, 0, 470, W, 300, "#2a2a3a", 1);
+  var who = line.who === "YOU" ? "ТЫ" : line.who;
+  txt(c, who, 24, 506, 14, line.who === "YOU" ? "#ff2b45" : this.boss.color, "left", true);
+  var shown = line.text.substring(0, Math.max(0, this.dialogueShown));
+  var parts = shown.split("\n");
+  for (var i = 0; i < parts.length; i++) {
+    txt(c, parts[i], 24, 538 + i * 24, 16, "#e8e8f0", "left");
+  }
+  var full = line.text.length;
+  if (this.dialogueShown >= full - 1) {
+    var blink = Math.sin(G.t * 6) > 0;
+    if (blink) txt(c, "\u25BC", W - 30, 726, 14, "#8a8fa8", "center");
+  }
+  txt(c, "НАЖМИТЕ, ЧТОБЫ ПРОДОЛЖИТЬ", 24, 752, 10, "#4a4a5a", "left");
+};
+
+BattleScene.prototype.drawFightBar = function (c) {
+  box(c, 0, 0, W, H, "rgba(0,0,0,0.45)");
+  var bw = W - 60, bx = 30, by = 430, bh = 64;
+  box(c, bx, by, bw, bh, "#0a0a12");
+  frame(c, bx, by, bw, bh, "#ffffff", 2);
+  // good zone
+  box(c, bx + bw * 0.31, by + 4, bw * 0.38, bh - 8, "rgba(120,200,255,0.18)");
+  // perfect zone
+  box(c, bx + bw * 0.45, by + 4, bw * 0.10, bh - 8, "rgba(255,210,63,0.55)");
+  // indicator
+  var ix = bx + bw * this.fight.ind;
+  box(c, ix - 3, by - 8, 6, bh + 16, "#ffffff");
+  txt(c, "УДАР ПО ЦЕНТРУ — ИДЕАЛЬНО", W / 2, by - 22, 12, "#8a8fa8", "center");
+  txt(c, "НАЖМИТЕ В ЛЮБОМ МЕСТЕ", W / 2, by + bh + 26, 11, "#4a4a5a", "center");
+};
+
+BattleScene.prototype.drawSubPanel = function (c) {
+  box(c, 0, 0, W, H, "rgba(0,0,0,0.55)");
+  box(c, LAY.subX, LAY.subY, LAY.subW, LAY.subH, "#0a0a12");
+  frame(c, LAY.subX, LAY.subY, LAY.subW, LAY.subH, "#5a5f75", 2);
+  txt(c, this.sub === "act" ? "ДЕЙСТВИЕ" : "ПРЕДМЕТЫ", LAY.subX + 20, LAY.subY + 32, 16, "#ffffff", "left", true);
+  if (this.sub === "act") {
+    txt(c, "ОТКРЫТО " + this.actCount() + " / " + this.boss.acts.length, LAY.subX + LAY.subW - 20, LAY.subY + 30, 11, "#8a8fa8", "right");
+  }
+  for (var i = 0; i < BTN.length; i++) this.drawButton(c, BTN[i]);
+};
+
+BattleScene.prototype.drawResult = function (c) {
+  c.globalAlpha = clamp(this.resultT * 2, 0, 0.72);
+  box(c, 0, 0, W, H, "#000000");
+  c.globalAlpha = 1;
+  var spared = this.result === "spare";
+  txt(c, spared ? "ПОЩАДА" : "ПОБЕДА", W / 2, 260, 32, spared ? "#ffd23f" : "#ff2b45", "center", true);
+  var msg = spared ? this.boss.spareText : this.boss.killText;
+  var lines = msg.split("\n");
+  for (var i = 0; i < lines.length; i++) {
+    txt(c, lines[i], W / 2, 310 + i * 24, 15, "#c9ccd8", "center");
+  }
+  for (var b = 0; b < BTN.length; b++) this.drawButton(c, BTN[b]);
+};
+
+BattleScene.prototype.drawPause = function (c) {
+  box(c, 0, 0, W, H, "rgba(0,0,0,0.82)");
+  txt(c, "ПАУЗА", W / 2, 200, 26, "#ffffff", "center", true);
+  for (var i = 0; i < BTN.length; i++) this.drawButton(c, BTN[i]);
+  txt(c, "Музыка: " + Math.round(Save.data.settings.music * 100) + "%", W / 2, 500, 12, "#5a5f75", "center");
+};
+/* ============================================================
+   SCENES — menu, boss select, settings, cutscenes, endings
+   + Game manager (progression, routes, saves)
+   ============================================================ */
+
+var Game = {
+  current: null,
+
+  go: function (scene) {
+    this.current = scene;
+    G.scene = scene;
+    G.sceneName = scene.kind || "";
+    G.particles.length = 0;
+  },
+  transition: function (maker) {
+    var self = this;
+    Audio2.stopClip();
+    if (Transition.active) {
+      Transition.pending = function () { self.go(maker()); };
+      return;
+    }
+    Transition.start(function () { self.go(maker()); });
+  },
+
+  /* ---------- progression ---------- */
+  newGame: function () {
+    Save.reset();
+    Save.data.stats.runs = (Save.data.stats.runs || 0) + 1;
+    Save.write();
+    Audio2.stopMusic();
+    var self = this;
+    this.transition(function () {
+      return new CutsceneScene({
+        id: "intro",
+        music: "menu",
+        lines: [
+          { who: "", text: "Когда-то был мир,\nкоторый питался человеческими эмоциями." },
+          { who: "", text: "В его центре билось Сердце —\nисточник жизни, памяти и чувств." },
+          { who: "", text: "Однажды Сердце раскололось.\nНа десять осколков." },
+          { who: "", text: "Из каждого осколка родилось существо.\nКаждое получило часть силы.\nИ потеряло часть себя." },
+          { who: "", text: "Ты просыпаешься в месте, которого нет на картах.\nУ тебя нет имени. Нет лица. Нет воспоминаний." },
+          { who: "YOU", text: "* ...красная душа. Маленькая. Живая." },
+          { who: "", text: "Десять существ ждут.\nСобери осколки — и узнай истину." },
+          { who: "", text: "Но помни: не всех нужно побеждать." }
+        ],
+        next: function () { Game.startBoss("null"); }
+      });
+    });
+  },
+
+  startBoss: function (id) {
+    Audio2.stopMusic();
+    var self = this;
+    this.transition(function () { return new BattleScene(id, {}); });
+  },
+
+  quitBattle: function () {
+    var self = this;
+    this.transition(function () { return new MenuScene(); });
+  },
+
+  onBossComplete: function (id, spared) {
+    var d = Save.data;
+    var b = BOSSES[id];
+    d.defeated[id] = true;
+    if (spared) { d.spared[id] = true; delete d.killed[id]; }
+    else { d.killed[id] = true; delete d.spared[id]; }
+    if (id !== "error") {
+      if (b.index + 1 > d.unlocked && b.index < 10) d.unlocked = Math.max(d.unlocked, b.index + 1);
+    }
+    // small restock so items matter without being infinite
+    d.items.cookie = Math.min(5, (d.items.cookie || 0) + 1);
+    if (b.index % 2 === 1) d.items.tea = Math.min(3, (d.items.tea || 0) + 1);
+    if (b.index === 4 || b.index === 8) d.items.candy = Math.min(3, (d.items.candy || 0) + 1);
+    Save.write();
+
+    if (id === "error") {
+      this.showCutscene("end_error", [
+        { who: "", text: "Экран возвращается в нормальное состояние." },
+        { who: "ERROR", text: "* ...ты правда это сделал." },
+        { who: "ERROR", text: "* Я был ошибкой. Ты был её исправлением.\n* Или наоборот." },
+        { who: "ERROR", text: "* Не сохраняй меня. Пожалуйста." },
+        { who: "", text: "Ошибка исчезает.\nМир даже не замечает, что был болен." }
+      ], "endingError", function () {
+        d.ended.error = true; Save.write();
+        Game.showEnding("error");
+      });
+      return;
+    }
+
+    var lines = POSTCUT[id] ? POSTCUT[id][spared ? "spare" : "kill"] : [];
+    var nextId = null;
+    if (b.index < 9) nextId = BOSS_ORDER[b.index + 1];
+
+    var after = function () {
+      if (id === "core") { Game.finishRoutes(); return; }
+      Game.transition(function () { return new JourneyScene(nextId); });
+    };
+    if (lines && lines.length) this.showCutscene("post_" + id + (spared ? "_s" : "_k"), lines, null, after);
+    else after();
+  },
+
+  showCutscene: function (id, lines, music, next) {
+    this.transition(function () {
+      return new CutsceneScene({ id: id, lines: lines, music: music, next: next });
+    });
+  },
+
+  onPlayerDeath: function (id) {
+    var self = this;
+    this.transition(function () {
+      return new CutsceneScene({
+        id: "death_" + id,
+        music: "endingGenocide",
+        lines: [
+          { who: "", text: "Красная душа погасла." },
+          { who: "", text: "Но это не конец.\nСердце всё ещё бьётся — где-то там." },
+          { who: "YOU", text: "* Ты снова открываешь глаза.\n* Попробуй ещё раз." }
+        ],
+        death: true,
+        next: function () { Game.startBoss(id); }
+      });
+    });
+  },
+
+  finishRoutes: function () {
+    var d = Save.data;
+    var spared = 0, killed = 0;
+    for (var i = 0; i < 10; i++) {
+      var id = BOSS_ORDER[i];
+      if (d.spared[id]) spared++;
+      else if (d.killed[id]) killed++;
+    }
+    var route = "neutral";
+    if (spared === 10) route = "mercy";
+    else if (killed === 10) route = "genocide";
+    d.route = route;
+    d.ended[route] = true;
+    // secret unlock: kill every boss except the Core, then spare the Core (or finish a genocide run)
+    var nonCoreKilled = true;
+    for (var j = 0; j < 9; j++) { if (!d.killed[BOSS_ORDER[j]]) nonCoreKilled = false; }
+    if (!d.secrets.error && ((nonCoreKilled && d.spared.core) || killed === 10)) {
+      d.secrets.error = true;
+    }
+    Save.write();
+    this.showEnding(route);
+  },
+
+  showEnding: function (route) {
+    var self = this;
+    this.transition(function () { return new EndingScene(route); });
+  },
+
+  /* ---------- boss availability ---------- */
+  isUnlocked: function (id) {
+    if (id === "error") return !!Save.data.secrets.error;
+    var b = BOSSES[id];
+    if (!b) return false;
+    return b.index <= Save.data.unlocked;
+  },
+  routeLabel: function () {
+    var d = Save.data, s = 0, k = 0;
+    for (var i = 0; i < 10; i++) {
+      var id = BOSS_ORDER[i];
+      if (d.spared[id]) s++;
+      else if (d.killed[id]) k++;
+    }
+    if (s === 10) return "МИЛОСЕРДИЕ";
+    if (k === 10) return "ГЕНОЦИД";
+    return "НЕЙТРАЛЬНО";
+  }
+};
+
+/* ============================================================
+   Main menu
+   ============================================================ */
+function MenuScene() {
+  this.kind = "menu";
+  this.t = 0;
+  this.buttons = [];
+  Audio2.playMusic("menu");
+  this.build();
+}
+MenuScene.prototype.build = function () {
+  BTN.length = 0;
+  var labels = [
+    { id: "new", t: "NEW GAME" },
+    { id: "cont", t: "CONTINUE" },
+    { id: "select", t: "BOSS SELECT" },
+    { id: "settings", t: "SETTINGS" },
+    { id: "credits", t: "CREDITS" }
+  ];
+  for (var i = 0; i < labels.length; i++) {
+    addBtn(labels[i].id, W / 2 - 150, 296 + i * 58, 300, 48, labels[i].t);
+  }
+  this.buttons = BTN.slice();
+};
+MenuScene.prototype.pointerDown = function (x, y, id) {
+  if (this.confirmReset) {
+    if (inRect(x, y, [60, 366, 150, 46])) { this.confirmReset = false; Game.newGame(); return; }
+    if (inRect(x, y, [270, 366, 150, 46])) { this.confirmReset = false; this.build(); return; }
+    return;
+  }
+  for (var i = 0; i < this.buttons.length; i++) {
+    if (!inRect(x, y, this.buttons[i].r)) continue;
+    Audio2.sfx("confirm");
+    var bid = this.buttons[i].id;
+    if (bid === "new") {
+      if (Save.hasProgress()) {
+        this.confirmReset = true;
+        BTN.length = 0;
+        addBtn("yes", 60, 366, 150, 46, "ДА");
+        addBtn("no", 270, 366, 150, 46, "НЕТ");
+      } else Game.newGame();
+    } else if (bid === "cont") {
+      if (!Save.hasProgress()) { Audio2.sfx("back"); return; }
+      Game.transition(function () { return new JourneyScene(null); });
+    } else if (bid === "select") {
+      Game.transition(function () { return new SelectScene(); });
+    } else if (bid === "settings") {
+      Game.transition(function () { return new SettingsScene(); });
+    } else if (bid === "credits") {
+      Game.transition(function () { return new CreditsScene(); });
+    }
+    return;
+  }
+};
+MenuScene.prototype.update = function (dt) { this.t += dt; };
+MenuScene.prototype.draw = function (c) {
+  BG.draw(c, "#ff2b45", G.t, 0.7);
+  // title
+  var bob = Math.sin(this.t * 1.2) * 3;
+  c.save();
+  c.textAlign = "center";
+  c.font = "bold 34px \"Courier New\", monospace";
+  c.fillStyle = "rgba(255,43,69,0.16)";
+  c.fillText("SOUL COLLAPSE", W / 2 + 3, 132 + bob + 3);
+  c.fillStyle = "#ffffff";
+  c.fillText("SOUL COLLAPSE", W / 2, 132 + bob);
+  c.font = "9px \"Courier New\", monospace";
+  c.fillStyle = "#8a8fa8";
+  c.fillText("ДЕСЯТЬ ОСКОЛКОВ ОДНОГО СЕРДЦА", W / 2, 156 + bob);
+  c.restore();
+
+  // pulsing soul
+  var pulse = 1.6 + Math.sin(this.t * 3) * 0.1;
+  Gfx.drawSoul(c, W / 2, 204 + bob * 0.5, "red", pulse, false);
+
+  for (var i = 0; i < this.buttons.length; i++) {
+    var b = this.buttons[i];
+    var disabled = (b.id === "cont" && !Save.hasProgress());
+    var col = disabled ? "#3a3a4a" : "#c9ccd8";
+    box(c, b.r[0], b.r[1], b.r[2], b.r[3], "rgba(10,10,16,0.8)");
+    frame(c, b.r[0], b.r[1], b.r[2], b.r[3], col, 1);
+    txt(c, b.label, W / 2, b.r[1] + 31, 16, disabled ? "#3a3a4a" : "#ffffff", "center", true);
+  }
+
+  if (this.confirmReset) {
+    box(c, 20, 288, W - 40, 142, "rgba(8,8,14,0.97)");
+    frame(c, 20, 288, W - 40, 142, "#ff2b45", 2);
+    txt(c, "Начать заново?", W / 2, 326, 15, "#ffffff", "center", true);
+    txt(c, "Прогресс будет потерян.", W / 2, 350, 11, "#8a8fa8", "center");
+    this.drawExtra(c);
+  }
+
+  var footer = Save.storageOK ? (Save.ok ? "автосохранение включено" : "СОХРАНЕНИЕ ПОВРЕЖДЕНО — создано новое")
+    : "браузер не даёт сохранять: прогресс только в этой сессии";
+  txt(c, footer, 16, 826, 9, (Save.ok && Save.storageOK) ? "#3a3a4a" : "#ff9b29", "left");
+  txt(c, "v1.0 • offline", W - 16, 826, 9, "#3a3a4a", "right");
+};
+MenuScene.prototype.drawExtra = function (c) {
+  for (var i = 0; i < BTN.length; i++) {
+    var b = BTN[i];
+    box(c, b.r[0], b.r[1], b.r[2], b.r[3], "#14141f");
+    frame(c, b.r[0], b.r[1], b.r[2], b.r[3], "#ffffff", 1);
+    txt(c, b.label, b.r[0] + b.r[2] / 2, b.r[1] + 27, 15, "#ffffff", "center", true);
+  }
+};
+
+/* ============================================================
+   Boss select
+   ============================================================ */
+function SelectScene() {
+  this.kind = "select";
+  this.t = 0;
+  this.tiles = [];
+  var cols = 2, tw = 218, th = 76, gapX = 12, gapY = 8;
+  var startX = 16;
+  for (var i = 0; i < BOSS_ORDER.length; i++) {
+    var id = BOSS_ORDER[i];
+    var col = i % cols, row = Math.floor(i / cols);
+    this.tiles.push({ id: id, r: [startX + col * (tw + gapX), 82 + row * (th + gapY), tw, th] });
+  }
+  this.back = [10, 12, 84, 28];
+  Audio2.playMusic("menu");
+}
+SelectScene.prototype.pointerDown = function (x, y, id) {
+  if (inRect(x, y, this.back)) { Audio2.sfx("back"); Game.transition(function () { return new MenuScene(); }); return; }
+  for (var i = 0; i < this.tiles.length; i++) {
+    var tl = this.tiles[i];
+    if (!inRect(x, y, tl.r)) continue;
+    if (!Game.isUnlocked(tl.id)) { Audio2.sfx("back"); this.locked = 0.9; this.lockedName = BOSSES[tl.id].name; return; }
+    Audio2.sfx("confirm");
+    var bid = tl.id;
+    // show intro again for story bosses? battle handles intro
+    Game.startBoss(bid);
+    return;
+  }
+};
+SelectScene.prototype.update = function (dt) {
+  this.t += dt;
+  if (this.locked > 0) this.locked -= dt;
+};
+SelectScene.prototype.draw = function (c) {
+  BG.draw(c, "#8a8fa8", G.t, 0.35);
+  txt(c, "BOSS SELECT", W / 2, 50, 20, "#ffffff", "center", true);
+  box(c, this.back[0], this.back[1], this.back[2], this.back[3], "#101018");
+  frame(c, this.back[0], this.back[1], this.back[2], this.back[3], "#5a5f75", 1);
+  txt(c, "< НАЗАД", this.back[0] + 42, this.back[1] + 19, 11, "#c9ccd8", "center");
+
+  for (var i = 0; i < this.tiles.length; i++) {
+    var tl = this.tiles[i];
+    var b = BOSSES[tl.id];
+    var open = Game.isUnlocked(tl.id);
+    var d = Save.data;
+    var done = d.spared[tl.id] ? "spare" : (d.killed[tl.id] ? "kill" : "");
+    var r = tl.r;
+    box(c, r[0], r[1], r[2], r[3], open ? "#0c0c14" : "#08080c");
+    frame(c, r[0], r[1], r[2], r[3], open ? b.color : "#2a2a34", open ? 2 : 1);
+    if (open) {
+      c.globalAlpha = 0.16;
+      c.fillStyle = b.color;
+      c.fillRect(r[0], r[1], 4, r[3]);
+      c.globalAlpha = 1;
+      txt(c, pad(b.index + 1, 2), r[0] + 12, r[1] + 18, 10, b.color, "left", true);
+      txt(c, b.name, r[0] + 12, r[1] + 38, 14, "#ffffff", "left", true);
+      txt(c, b.title, r[0] + 12, r[1] + 56, 9, "#8a8fa8", "left");
+      // mini sprite
+      var cv = ART[b.artKey].cv;
+      c.globalAlpha = 0.9;
+      c.drawImage(cv, r[0] + r[2] - 52, r[1] + 14, 40, 40);
+      c.globalAlpha = 1;
+      if (done === "spare") txt(c, "ПОЩАДА", r[0] + r[2] - 12, r[1] + r[3] - 10, 8, "#ffd23f", "right", true);
+      if (done === "kill") txt(c, "УНИЧТОЖЕН", r[0] + r[2] - 12, r[1] + r[3] - 10, 8, "#ff2b45", "right", true);
+      if (tl.id === "error") {
+        // glitch offset title
+        txt(c, b.name, r[0] + 12 + (Math.sin(this.t * 22) > 0.7 ? 3 : 0), r[1] + 38, 14, "#00ffcc", "left", true);
+      }
+    } else {
+      txt(c, "?", r[0] + r[2] / 2, r[1] + 42, 24, "#22222c", "center", true);
+      txt(c, "ЗАКРЫТО", r[0] + r[2] / 2, r[1] + 62, 8, "#2a2a34", "center");
+    }
+  }
+  txt(c, "Маршрут: " + Game.routeLabel(), 16, 828, 10, "#8a8fa8", "left");
+  txt(c, diffNow().name, W / 2, 828, 10, "#5a5f75", "center");
+  txt(c, "Осколков: " + (Save.data.unlocked) + " / 10", W - 16, 828, 10, "#8a8fa8", "right");
+  if (this.locked > 0) {
+    c.globalAlpha = clamp(this.locked * 2, 0, 1);
+    box(c, 24, 720, W - 48, 34, "rgba(10,10,16,0.95)");
+    frame(c, 24, 720, W - 48, 34, "#ff2b45", 1);
+    txt(c, "Сначала пройди предыдущих боссов", W / 2, 742, 11, "#ff2b45", "center");
+    c.globalAlpha = 1;
+  }
+};
+
+/* ============================================================
+   Settings
+   ============================================================ */
+function SettingsScene() {
+  this.kind = "settings";
+  this.build();
+  Audio2.playMusic("menu");
+}
+SettingsScene.prototype.build = function () {
+  BTN.length = 0;
+  addBtn("back", 10, 12, 84, 28, "< НАЗАД");
+  addBtn("mus-", 336, 96, 34, 34, "-");
+  addBtn("mus+", 378, 96, 34, 34, "+");
+  addBtn("sfx-", 336, 166, 34, 34, "-");
+  addBtn("sfx+", 378, 166, 34, 34, "+");
+  addBtn("full", 28, 236, 424, 44, "");
+  addBtn("shake", 28, 286, 424, 44, "");
+  addBtn("voice", 28, 336, 424, 44, "");
+  addBtn("reset", 28, 470, 424, 46, "СБРОСИТЬ ПРОГРЕСС");
+  this.buttons = BTN.slice();
+};
+SettingsScene.prototype.pointerDown = function (x, y, id) {
+  if (this.confirming) {
+    if (inRect(x, y, [56, 358, 150, 46])) { Save.reset(); this.confirming = false; Audio2.sfx("confirm"); }
+    else if (inRect(x, y, [274, 358, 150, 46])) { this.confirming = false; Audio2.sfx("back"); }
+    return;
+  }
+  for (var i = 0; i < this.buttons.length; i++) {
+    if (!inRect(x, y, this.buttons[i].r)) continue;
+    var bid = this.buttons[i].id;
+    var s = Save.data.settings;
+    Audio2.sfx("select");
+    if (bid === "back") { Audio2.sfx("back"); Game.transition(function () { return new MenuScene(); }); return; }
+    if (bid === "mus-") s.music = clamp(Math.round((s.music - 0.1) * 10) / 10, 0, 1);
+    if (bid === "mus+") s.music = clamp(Math.round((s.music + 0.1) * 10) / 10, 0, 1);
+    if (bid === "sfx-") s.sfx = clamp(Math.round((s.sfx - 0.1) * 10) / 10, 0, 1);
+    if (bid === "sfx+") s.sfx = clamp(Math.round((s.sfx + 0.1) * 10) / 10, 0, 1);
+    if (bid === "full") {
+      s.fullscreen = !s.fullscreen;
+      try {
+        if (s.fullscreen && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+        else if (!s.fullscreen && document.exitFullscreen) document.exitFullscreen();
+      } catch (e) { }
+    }
+    if (bid === "shake") s.shake = !s.shake;
+    if (bid === "voice") s.voice = !(s.voice !== false);
+    if (bid === "reset") { this.confirming = true; }
+    Audio2.applyVolumes();
+    Save.write();
+    return;
+  }
+};
+SettingsScene.prototype.update = function () { };
+SettingsScene.prototype.slider = function (c, x, y, w, v, col) {
+  box(c, x, y, w, 6, "#1a1a24");
+  box(c, x, y, w * v, 6, col);
+  frame(c, x - 1, y - 1, w + 2, 8, "#5a5f75", 1);
+  box(c, x + w * v - 3, y - 5, 6, 16, "#ffffff");
+  txt(c, Math.round(v * 100) + "%", 448, y + 8, 10, "#8a8fa8", "right");
+};
+SettingsScene.prototype.draw = function (c) {
+  BG.draw(c, "#5a5f75", G.t, 0.25);
+  txt(c, "SETTINGS", W / 2, 50, 20, "#ffffff", "center", true);
+  var s = Save.data.settings;
+
+  txt(c, "ГРОМКОСТЬ МУЗЫКИ", 28, 90, 10, "#8a8fa8", "left", true);
+  this.slider(c, 28, 104, 292, s.music, "#ff2b45");
+  txt(c, "ГРОМКОСТЬ ЭФФЕКТОВ", 28, 160, 10, "#8a8fa8", "left", true);
+  this.slider(c, 28, 174, 292, s.sfx, "#7ad6a0");
+
+  var labels = [
+    ["ПОЛНОЭКРАННЫЙ РЕЖИМ", s.fullscreen ? "ВКЛ" : "ВЫКЛ", s.fullscreen],
+    ["ТРЯСКА ЭКРАНА", s.shake ? "ВКЛ" : "ВЫКЛ", s.shake],
+    ["8-БИТ ГОЛОС", s.voice !== false ? "ВКЛ" : "ВЫКЛ", s.voice !== false]
+  ];
+  var ys = [236, 286, 336, 386];
+  for (var i = 0; i < labels.length; i++) {
+    txt(c, labels[i][0], 44, ys[i] + 28, 12, "#c9ccd8", "left");
+    txt(c, labels[i][1], W - 44, ys[i] + 28, 12, labels[i][2] ? "#7ad6a0" : "#5a5f75", "right");
+    box(c, 44, ys[i] + 35, W - 88, 1, "rgba(90,95,117,0.35)");
+  }
+
+  for (var j = 0; j < this.buttons.length; j++) {
+    var b = this.buttons[j];
+    if (b.id === "mus-" || b.id === "mus+" || b.id === "sfx-" || b.id === "sfx+") {
+      box(c, b.r[0], b.r[1], b.r[2], b.r[3], "#14141f");
+      frame(c, b.r[0], b.r[1], b.r[2], b.r[3], "#5a5f75", 1);
+      txt(c, b.label, b.r[0] + b.r[2] / 2, b.r[1] + 23, 17, "#ffffff", "center", true);
+    } else if (b.id === "reset") {
+      box(c, b.r[0], b.r[1], b.r[2], b.r[3], "#180c10");
+      frame(c, b.r[0], b.r[1], b.r[2], b.r[3], "#ff2b45", 1);
+      txt(c, b.label, b.r[0] + b.r[2] / 2, b.r[1] + 29, 12, "#ff2b45", "center", true);
+    }
+  }
+  box(c, 10, 12, 84, 28, "#101018");
+  frame(c, 10, 12, 84, 28, "#5a5f75", 1);
+  txt(c, "< НАЗАД", 52, 31, 11, "#c9ccd8", "center");
+
+  txt(c, "В бою душа ходит джойстиком слева внизу", W / 2, 574, 10, "#5a5f75", "center");
+  txt(c, "NORMAL / HARD / INSANE откроются позже", W / 2, 598, 9, "#3a3a4a", "center");
+
+  if (this.confirming) {
+    box(c, 0, 0, W, H, "rgba(0,0,0,0.8)");
+    box(c, 30, 290, W - 60, 160, "#0c0c14");
+    frame(c, 30, 290, W - 60, 160, "#ff2b45", 2);
+    txt(c, "Удалить весь прогресс?", W / 2, 328, 14, "#ffffff", "center", true);
+    var yes = [56, 358, 150, 46], no = [274, 358, 150, 46];
+    box(c, yes[0], yes[1], yes[2], yes[3], "#14141f");
+    frame(c, yes[0], yes[1], yes[2], yes[3], "#ffffff", 1);
+    txt(c, "ДА", yes[0] + 75, yes[1] + 29, 14, "#ffffff", "center", true);
+    box(c, no[0], no[1], no[2], no[3], "#14141f");
+    frame(c, no[0], no[1], no[2], no[3], "#ffffff", 1);
+    txt(c, "НЕТ", no[0] + 75, no[1] + 29, 14, "#ffffff", "center", true);
+  }
+};
+
+/* ============================================================
+   Credits
+   ============================================================ */
+function CreditsScene() {
+  this.kind = "credits";
+  this.y = H + 40;
+  Audio2.playMusic("endingNeutral");
+}
+CreditsScene.prototype.pointerDown = function (x, y, id) {
+  if (inRect(x, y, [10, 12, 120, 28])) { Audio2.sfx("back"); Game.transition(function () { return new MenuScene(); }); }
+};
+CreditsScene.prototype.update = function (dt) { this.y -= dt * 34; if (this.y < -520) this.y = H + 40; };
+CreditsScene.prototype.draw = function (c) {
+  BG.draw(c, "#8a8fa8", G.t, 0.3);
+  var lines = [
+    ["SOUL COLLAPSE", 30, "#ffffff"],
+    ["", 10, "#fff"],
+    ["ИСТОРИЯ, ДИЗАЙН, КОД", 13, "#8a8fa8"],
+    ["сделано на телефоне", 17, "#ffffff"],
+    ["", 10, "#fff"],
+    ["ДЕСЯТЬ БОССОВ", 13, "#8a8fa8"],
+    ["NULL  •  RAGE  •  GRIEF  •  CONTROL  •  EGO", 13, "#c9ccd8"],
+    ["DECAY  •  BLISS  •  TIME  •  BETRAYAL  •  THE CORE", 13, "#c9ccd8"],
+    ["и тот, кого нет", 12, "#ff0055"],
+    ["", 10, "#fff"],
+    ["ГРАФИКА", 13, "#8a8fa8"],
+    ["весь пиксель-арт нарисован вручную в коде игры", 13, "#c9ccd8"],
+    ["", 10, "#fff"],
+    ["МУЗЫКА И ЗВУК", 13, "#8a8fa8"],
+    ["процедурный чиптюн, генерируется в реальном времени", 13, "#c9ccd8"],
+    ["каждый босс — своя тема, свои инструменты", 13, "#c9ccd8"],
+    ["", 10, "#fff"],
+    ["ОСОБАЯ БЛАГОДАРНОСТЬ", 13, "#8a8fa8"],
+    ["тебе, за то что дошёл до конца", 15, "#ffffff"],
+    ["", 10, "#fff"],
+    ["ПОДСКАЗКА", 12, "#3a3a4a"],
+    ["если понять слишком многих — мир ответит ошибкой", 12, "#3a3a4a"],
+    ["", 10, "#fff"],
+    ["спасибо, что играл", 14, "#ff2b45"]
+  ];
+  var y = this.y;
+  for (var i = 0; i < lines.length; i++) {
+    if (y > -30 && y < H + 20) {
+      txt(c, lines[i][0], W / 2, y, lines[i][1], lines[i][2], "center", lines[i][1] > 20);
+    }
+    y += lines[i][1] + 12;
+  }
+  box(c, 10, 12, 120, 28, "#101018");
+  frame(c, 10, 12, 120, 28, "#5a5f75", 1);
+  txt(c, "< НАЗАД", 70, 31, 11, "#c9ccd8", "center");
+};
+
+/* ============================================================
+   Journey — between bosses
+   ============================================================ */
+function JourneyScene(nextId) {
+  this.kind = "journey";
+  this.nextId = nextId;
+  this.t = 0;
+  this.spawnT = 0;
+  Audio2.playMusic("menu");
+}
+JourneyScene.prototype.pointerDown = function (x, y, id) {
+  if (inRect(x, y, [60, 690, 360, 56])) {
+    Audio2.sfx("confirm");
+    if (this.nextId) Game.startBoss(this.nextId);
+    else Game.transition(function () { return new SelectScene(); });
+  }
+  if (inRect(x, y, [60, 762, 360, 44])) {
+    Audio2.sfx("back");
+    Game.transition(function () { return new SelectScene(); });
+  }
+  if (inRect(x, y, [10, 12, 84, 28])) {
+    Audio2.sfx("back");
+    Game.transition(function () { return new MenuScene(); });
+  }
+};
+JourneyScene.prototype.update = function (dt) { this.t += dt; };
+JourneyScene.prototype.draw = function (c) {
+  BG.draw(c, "#ff2b45", G.t, 0.4);
+  txt(c, "ОСКОЛКИ СЕРДЦА", W / 2, 52, 18, "#ffffff", "center", true);
+  // ten shard slots, 5 x 2
+  var total = 10, cw = 76, gap = 10;
+  var startX = (W - (5 * cw + 4 * gap)) / 2;
+  for (var i = 0; i < total; i++) {
+    var bid = BOSS_ORDER[i];
+    var b = BOSSES[bid];
+    var col = i % 5, row = Math.floor(i / 5);
+    var x = startX + col * (cw + gap);
+    var y = 96 + row * 108;
+    var spared = Save.data.spared[bid], killed = Save.data.killed[bid];
+    var got = spared || killed;
+    box(c, x, y, cw, cw, got ? "#12121c" : "#08080c");
+    frame(c, x, y, cw, cw, got ? b.color : "#26262f", 1);
+    var cv = ART[b.artKey].cv;
+    c.globalAlpha = got ? (killed ? 0.45 : 1) : 0.12;
+    c.drawImage(cv, x + 14, y + 14, 48, 48);
+    c.globalAlpha = 1;
+    if (got) {
+      txt(c, spared ? "\u2665" : "\u2716", x + cw - 10, y + 16, 10, spared ? "#ffd23f" : "#ff2b45", "center", true);
+    }
+    txt(c, pad(i + 1, 2), x + cw / 2, y + cw + 14, 9, got ? b.color : "#2a2a34", "center");
+  }
+
+  txt(c, "Маршрут: " + Game.routeLabel(), W / 2, 330, 12, "#8a8fa8", "center", true);
+
+  var nextName = this.nextId ? BOSSES[this.nextId].name : "—";
+  txt(c, this.nextId ? "СЛЕДУЮЩИЙ" : "ВСЕ ОСКОЛКИ СОБРАНЫ", W / 2, 390, 10, "#5a5f75", "center");
+  txt(c, nextName, W / 2, 432, 30, this.nextId ? BOSSES[this.nextId].color : "#ffd23f", "center", true);
+  if (this.nextId) txt(c, BOSSES[this.nextId].desc, W / 2, 462, 12, "#8a8fa8", "center");
+
+  // button
+  box(c, 60, 690, 360, 56, "#14141f");
+  frame(c, 60, 690, 360, 56, "#ffffff", 2);
+  txt(c, this.nextId ? "ИДТИ ДАЛЬШЕ" : "К ВЫБОРУ БОССА", W / 2, 725, 15, "#ffffff", "center", true);
+
+  box(c, 60, 762, 360, 44, "#101018");
+  frame(c, 60, 762, 360, 44, "#5a5f75", 1);
+  txt(c, "ВЫБОР БОССА", W / 2, 790, 12, "#c9ccd8", "center");
+
+  box(c, 10, 12, 84, 28, "#101018");
+  frame(c, 10, 12, 84, 28, "#5a5f75", 1);
+  txt(c, "< МЕНЮ", 52, 31, 11, "#c9ccd8", "center");
+};
+
+/* ============================================================
+   Cutscene
+   ============================================================ */
+function CutsceneScene(opt) {
+  this.kind = "cutscene";
+  this.id = opt.id || "cs";
+  this.lines = opt.lines || [];
+  this.next = opt.next || null;
+  this.music = opt.music || null;
+  this.death = !!opt.death;
+  this.idx = 0;
+  this.t = 0;
+  this.shown = 0;
+  this.holdT = 0;
+  this.seen = !!G.seenScenes[this.id];
+  if (this.music) Audio2.playMusic(this.music);
+  else if (Audio2.themeId === null) Audio2.playMusic("menu");
+  this.color = "#ffffff";
+  this.shakeT = 0;
+}
+CutsceneScene.prototype.pointerDown = function (x, y, id) {
+  if (this.seen && inRect(x, y, [W - 158, 14, 146, 32])) { this.finish(); return; }
+  if (inRect(x, y, [W - 158, 14, 146, 32]) && this.idx > 0) { this.finish(); return; }
+  var line = this.lines[this.idx];
+  if (!line) { this.finish(); return; }
+  if (this.shown < line.text.length) { this.shown = line.text.length; return; }
+  this.idx++;
+  this.shown = 0;
+  this.holdT = 0;
+  Audio2.sfx("move");
+  if (this.idx >= this.lines.length) this.finish();
+};
+CutsceneScene.prototype.finish = function () {
+  G.seenScenes[this.id] = true;
+  var f = this.next;
+  if (f) f(); else Game.transition(function () { return new MenuScene(); });
+};
+CutsceneScene.prototype.update = function (dt) {
+  this.t += dt;
+  var line = this.lines[this.idx];
+  if (line) {
+    if (line !== this.spokenLine) { this.spokenLine = line; this.lineClip = Audio2.speak(line.text, line.who); }
+    var prev = this.shown;
+    this.shown += dt * 40;
+    if (this.shown > line.text.length) this.shown = line.text.length;
+    if (Math.floor(prev / 3) !== Math.floor(this.shown / 3)) {
+      if (!this.lineClip) {
+        var hz = voiceHz(line.who || "");
+        if (hz) Audio2.voice(hz);
+        else Audio2.sfx("text");
+      }
+    }
+  }
+};
+CutsceneScene.prototype.draw = function (c) {
+  var line = this.lines[this.idx];
+  var col = "#0a0a10";
+  if (line && line.who && BOSSES[line.who.toLowerCase()]) col = BOSSES[line.who.toLowerCase()].color;
+  BG.draw(c, col === "#0a0a10" ? "#8a8fa8" : col, G.t, 0.35);
+
+  // central vertical light
+  c.globalAlpha = 0.05;
+  c.fillStyle = col;
+  c.fillRect(W / 2 - 90, 0, 180, H);
+  c.globalAlpha = 1;
+
+  if (line) {
+    var isBoss = line.who && BOSSES[line.who.toLowerCase()];
+    // speaker art
+    if (isBoss) {
+      var art = ART[BOSSES[line.who.toLowerCase()].artKey];
+      var cv = art.cv;
+      var bob = Math.sin(this.t * 1.5) * 3;
+      c.globalAlpha = 0.95;
+      c.drawImage(cv, W / 2 - cv.width * 2.5, 250 - cv.height * 2.5 + bob, cv.width * 5, cv.height * 5);
+      c.globalAlpha = 1;
+    } else if (line.who === "YOU") {
+      Gfx.drawSoul(c, W / 2, 270, "red", 3.4, false);
+    }
+  }
+
+  // dialogue box
+  var isNarr = line && !line.who;
+  box(c, 16, 470, W - 32, 340, "rgba(6,6,12,0.94)");
+  frame(c, 16, 470, W - 32, 340, line && line.who ? col : "#3a3a4a", 2);
+  if (line) {
+    if (line.who) txt(c, line.who === "YOU" ? "ТЫ" : line.who, 34, 504, 12, line.who === "YOU" ? "#ff2b45" : col, "left", true);
+    var text = line.text.substring(0, Math.floor(this.shown));
+    var parts = text.split("\n");
+    for (var i = 0; i < parts.length; i++) {
+      txt(c, parts[i], 34, 536 + i * 24, 16, isNarr ? "#c9ccd8" : "#e8e8f0", "left");
+    }
+    if (this.shown >= line.text.length) {
+      var a = 0.4 + Math.sin(this.t * 6) * 0.35;
+      c.globalAlpha = a;
+      txt(c, "\u25BC", W - 40, 786, 13, "#c9ccd8", "center");
+      c.globalAlpha = 1;
+    }
+  }
+
+  // skip button
+  if (this.seen || this.idx > 0) {
+    box(c, W - 158, 14, 146, 32, "#101018");
+    frame(c, W - 158, 14, 146, 32, "#5a5f75", 1);
+    txt(c, "ПРОПУСТИТЬ \u00BB", W - 85, 35, 11, "#c9ccd8", "center");
+  }
+  // progress dots
+  for (var k = 0; k < this.lines.length; k++) {
+    box(c, W / 2 - this.lines.length * 5 + k * 10, 824, 4, 4, k <= this.idx ? "#ff2b45" : "#26262f");
+  }
+};
+
+/* ============================================================
+   Endings
+   ============================================================ */
+var ENDINGS = {
+  mercy: {
+    id: "mercy", title: "ВОССТАНОВЛЕНИЕ", color: "#ffd23f", music: "endingMercy",
+    pages: [
+      ["Осколки собираются в твоих руках.", ""],
+      ["Десять существ не исчезли.", "Они стали тем, чем были раньше —"],
+      ["частью одного целого.", "Сердце бьётся снова."],
+      ["Мир не рухнул.", "Потому что ты не стал его ломать,"],
+      ["чтобы что-то починить.", ""],
+      ["Где-то очень далеко", "кто-то впервые за долгое время улыбается."],
+      ["Не потому что должен.", "А потому что может.", ""]
+    ]
+  },
+  genocide: {
+    id: "genocide", title: "ТИШИНА", color: "#ff2b45", music: "endingGenocide",
+    pages: [
+      ["Сердце собрано.", "Оно бьётся ровно и громко."],
+      ["Но мир вокруг — пуст.", "Ты убрал всех, кто мешал."],
+      ["NULL больше не помнит тебя.", "RAGE больше не горит."],
+      ["GRIEF больше не плачет.", "TIME больше не идёт."],
+      ["Ты получил истину.", "Ты заплатил за неё всем, что было."],
+      ["Сердце бьётся.", "Ему больше не для кого биться.", ""]
+    ]
+  },
+  neutral: {
+    id: "neutral", title: "МЕЖДУ", color: "#c9ccd8", music: "endingNeutral",
+    pages: [
+      ["Ты собрал Сердце — но не целиком.", "Часть осколков осталась в памяти."],
+      ["Кто-то из них жив.", "Кто-то — уже нет."],
+      ["Мир не исчез.", "Но и не стал прежним."],
+      ["Ты стоишь на границе", "между тем, что было, и тем, что будет."],
+      ["И это, наверное, честно.", ""]
+    ]
+  },
+  error: {
+    id: "error", title: "ОШИБКА ИСПРАВЛЕНА", color: "#00ffcc", music: "endingError",
+    pages: [
+      ["Ты не стал собирать Сердце.", "Ты не стал его добивать."],
+      ["Ты просто нашёл ошибку", "и оставил её в покое."],
+      ["Иногда это и есть лечение.", ""],
+      ["01001000 01000101 01001100 01001100 01001111", ""],
+      ["ПРИВЕТ.", ""]
+    ]
+  }
+};
+
+function EndingScene(route) {
+  this.kind = "ending";
+  var E = ENDINGS[route] || ENDINGS.neutral;
+  this.E = E;
+  this.route = route;
+  this.page = 0;
+  this.t = 0;
+  this.shown = 0;
+  this.done = false;
+  Audio2.playMusic(E.music);
+  this.glitch = route === "error" ? 0.35 : 0;
+}
+EndingScene.prototype.pointerDown = function (x, y, id) {
+  if (this.done) {
+    if (inRect(x, y, [60, 600, 360, 52])) {
+      Audio2.sfx("confirm");
+      Game.transition(function () { return new MenuScene(); });
+    }
+    return;
+  }
+  var page = this.E.pages[this.page];
+  if (!page) { this.done = true; return; }
+  var total = page[0].length + page[1].length;
+  if (this.shown < total) { this.shown = total; return; }
+  this.page++;
+  this.shown = 0;
+  Audio2.sfx("move");
+  if (this.page >= this.E.pages.length) this.done = true;
+};
+EndingScene.prototype.update = function (dt) {
+  this.t += dt;
+  if (!this.done) {
+    var page = this.E.pages[this.page];
+    if (page) {
+      var before = Math.floor(this.shown);
+      this.shown += dt * 34;
+      if (Math.floor(this.shown) > before) {
+        this.voiceT = (this.voiceT || 0) - dt;
+        if (this.voiceT <= 0) { Audio2.voice(voiceHz(this.route)); this.voiceT = 0.085; }
+      }
+    }
+  }
+};
+EndingScene.prototype.draw = function (c) {
+  BG.draw(c, this.E.color, G.t, 0.4);
+  var page = this.E.pages[this.page];
+  if (!this.done && page) {
+    var a = page[0].substring(0, Math.floor(this.shown));
+    var b2 = page[1].substring(0, Math.max(0, Math.floor(this.shown) - page[0].length));
+    txt(c, a, W / 2, 330, 15, "#ffffff", "center");
+    txt(c, b2, W / 2, 362, 15, this.E.color, "center");
+    txt(c, (this.page + 1) + " / " + this.E.pages.length, W / 2, 420, 10, "#3a3a4a", "center");
+  } else if (this.done) {
+    txt(c, this.E.title, W / 2, 300, 28, this.E.color, "center", true);
+    txt(c, "КОНЦОВКА " + (this.route === "mercy" ? "МИЛОСЕРДИЯ" : this.route === "genocide" ? "ГЕНОЦИДА" : this.route === "error" ? "ОШИБКИ" : "НЕЙТРАЛЬНАЯ"), W / 2, 336, 11, "#8a8fa8", "center");
+    // soul
+    Gfx.drawSoul(c, W / 2, 400, this.route === "genocide" ? "red" : (this.route === "error" ? "purple" : "red"), 2.2 + Math.sin(this.t * 2) * 0.08, false);
+    box(c, 60, 600, 360, 52, "#14141f");
+    frame(c, 60, 600, 360, 52, "#ffffff", 2);
+    txt(c, "В ГЛАВНОЕ МЕНЮ", W / 2, 632, 14, "#ffffff", "center", true);
+    txt(c, "Секретов найдено: " + (Save.data.secrets.error ? "1" : "0"), W / 2, 684, 10, "#3a3a4a", "center");
+  }
+  if (this.glitch > 0) {
+    glitchDraw(c, c.canvas, this.glitch * (0.4 + Math.sin(this.t * 3) * 0.2), G.t);
+  }
+};
+/* ============================================================
+   POST-BATTLE CUTSCENES + boot + main loop
+   ============================================================ */
+
+var POSTCUT = {
+  null: {
+    spare: [
+      { who: "NULL", text: "* ...я вспомнил." },
+      { who: "NULL", text: "* Меня звали не NULL.\n* Но это имя больше не нужно." },
+      { who: "", text: "Осколок пустоты ложится тебе в ладонь.\nОн ничего не весит." }
+    ],
+    kill: [
+      { who: "NULL", text: "* ..." },
+      { who: "", text: "Он исчез так тихо, что ты не сразу заметил.\nТолько пустота стала чуть больше." }
+    ]
+  },
+  rage: {
+    spare: [
+      { who: "RAGE", text: "* Знаешь, что самое обидное?" },
+      { who: "RAGE", text: "* Я столько кричал, а меня никто не слушал.\n* А ты просто... стоял рядом." },
+      { who: "", text: "Тёплый осколок пульсирует в такт твоему сердцу." }
+    ],
+    kill: [
+      { who: "RAGE", text: "* НУ ДАВАЙ! ДОБИВАЙ!" },
+      { who: "", text: "Огонь гаснет.\nВпервые здесь становится холодно." }
+    ]
+  },
+  grief: {
+    spare: [
+      { who: "GRIEF", text: "* Я думал, что если всё время плакать,\n* то станет легче." },
+      { who: "GRIEF", text: "* Не стало.\n* Но с тобой — почти." },
+      { who: "", text: "Осколок скорби холодный, как мокрая земля.\nИ удивительно чистый." }
+    ],
+    kill: [
+      { who: "GRIEF", text: "* ...я так и не рассказал до конца." },
+      { who: "", text: "Дождь прекращается.\nНикто не замечает, что стало суше." }
+    ]
+  },
+  control: {
+    spare: [
+      { who: "CONTROL", text: "* Если я не держу всё — оно падает." },
+      { who: "YOU", text: "* «Иногда упасть — это тоже способ стоять»." },
+      { who: "CONTROL", text: "* ...это очень глупо.\n* И почему-то легче." }
+    ],
+    kill: [
+      { who: "CONTROL", text: "* Ты понимаешь, что ты натворил?" },
+      { who: "", text: "Сетка гаснет. Мир не рушится.\nНо он больше не выпрямляется." }
+    ]
+  },
+  ego: {
+    spare: [
+      { who: "EGO", text: "* Я не знаю, кто я, если не идеален." },
+      { who: "YOU", text: "* «Может, никто не знает»." },
+      { who: "EGO", text: "* ...это худшее, что мне говорили.\n* И лучшее." }
+    ],
+    kill: [
+      { who: "EGO", text: "* Ты ведь понимаешь, что разбил не маску?" },
+      { who: "", text: "Осколок золотой — и совершенно пустой внутри." }
+    ]
+  },
+  decay: {
+    spare: [
+      { who: "DECAY", text: "* Росток... правда пробился." },
+      { who: "DECAY", text: "* Я думал, здесь уже ничего не растёт.\n* Привык." },
+      { who: "", text: "Осколок пахнет землёй после дождя." }
+    ],
+    kill: [
+      { who: "DECAY", text: "* Ну вот. Даже гнить больше нечему." },
+      { who: "", text: "Ты забираешь осколок.\nСемя остаётся в трещине. Оно не взойдёт." }
+    ]
+  },
+  bliss: {
+    spare: [
+      { who: "BLISS", text: "* Мне больше не нужно улыбаться." },
+      { who: "BLISS", text: "* Странно. Я думал, будет страшно." },
+      { who: "YOU", text: "* «Будет. Но можно»." },
+      { who: "", text: "Осколок тёплый, как свет из окна." }
+    ],
+    kill: [
+      { who: "BLISS", text: "* Знаешь... я ведь правда хотел,\n* чтобы всем было хорошо." },
+      { who: "", text: "Свет гаснет.\nВпервые становится честно темно." }
+    ]
+  },
+  time: {
+    spare: [
+      { who: "TIME", text: "* Сколько прошло?" },
+      { who: "YOU", text: "* «Неважно»." },
+      { who: "TIME", text: "* Впервые... мне не нужно знать." },
+      { who: "", text: "Осколок тикает. Ты кладёшь его в карман,\nи он замолкает." }
+    ],
+    kill: [
+      { who: "TIME", text: "* Всё когда-нибудь останавливается." },
+      { who: "", text: "Циферблат трескается.\nТеперь ничто не считает, сколько ты здесь." }
+    ]
+  },
+  betrayal: {
+    spare: [
+      { who: "BETRAYAL", text: "* Все уходят, понимаешь? Все." },
+      { who: "YOU", text: "* «Я ещё здесь»." },
+      { who: "BETRAYAL", text: "* ...да. Пока что." },
+      { who: "", text: "Осколок острый, как осколок стекла.\nТы держишь его осторожно." }
+    ],
+    kill: [
+      { who: "BETRAYAL", text: "* Я же говорил. Я всегда говорил." },
+      { who: "", text: "Он улыбается до последнего.\nТебе кажется, что это не победа." }
+    ]
+  },
+  core: {
+    spare: [
+      { who: "CORE", text: "* Ты оставляешь меня такой." },
+      { who: "CORE", text: "* Разбитой. Живой. Не целой." },
+      { who: "YOU", text: "* «Целое — не всегда живое»." },
+      { who: "CORE", text: "* ...хорошо. Тогда я побуду здесь." }
+    ],
+    kill: [
+      { who: "CORE", text: "* Вот и всё. Ты собрал меня." },
+      { who: "CORE", text: "* Чувствуешь? Мир стал тише.\n* Он всегда так делает, когда его заканчивают." }
+    ]
+  }
+};
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+var game = {
+  last: 0,
+  running: false,
+  booted: false,
+  fps: 60,
+  frameCount: 0,
+  fpsT: 0,
+
+  start: function () {
+    if (this.booted) return;
+    this.booted = true;
+    var cv = document.getElementById("game");
+    Input.init(cv);
+    Save.load();
+    buildArt();
+    BG.init();
+    Audio2.init();
+    Audio2.applyVolumes();
+    this.resize();
+    window.addEventListener("resize", function () { game.resize(); });
+    window.addEventListener("orientationchange", function () { setTimeout(function () { game.resize(); }, 220); });
+
+    window.addEventListener("keydown", function (e) {
+      var k = e.key.toLowerCase();
+      if (G.scene && G.scene.keys) G.scene.keys[k] = true;
+      if (k === " " && G.scene && G.scene.mode === "fight") { e.preventDefault(); G.scene.stopFightBar(); }
+      if ((k === "enter" || k === " ") && G.scene && (G.scene.kind === "cutscene" || G.scene.kind === "ending" || G.scene.kind === "menu" || (G.scene.mode === "intro") || G.scene.mode === "result")) {
+        // keyboard fallback: press centre
+        if (G.scene.kind === "cutscene" || G.scene.kind === "ending") { G.scene.pointerDown(W / 2, H / 2, 0); }
+        else if (G.scene.mode === "intro" || G.scene.mode === "result") G.scene.pointerDown(W / 2, H - 100, 0);
+      }
+    });
+    window.addEventListener("keyup", function (e) {
+      var k = e.key.toLowerCase();
+      if (G.scene && G.scene.keys) G.scene.keys[k] = false;
+    });
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden && G.scene && G.scene.kind === "battle" && !G.scene.paused) G.scene.setPaused(true);
+      if (document.hidden && Audio2.ctx) { }
+    });
+    window.addEventListener("blur", function () {
+      if (G.scene && G.scene.kind === "battle" && !G.scene.paused) G.scene.setPaused(true);
+    });
+
+    window.addEventListener("error", function (ev) {
+      G.lastError = (ev.message || "error") + " @ " + (ev.filename || "") + ":" + (ev.lineno || "");
+    });
+
+    var bootEl = document.getElementById("boot");
+    var bootMsg = document.getElementById("bootMsg");
+    var wantStart = false;
+    Assets.run(function (n, t) {
+      if (bootMsg) bootMsg.textContent = "загрузка " + Math.round(n / t * 100) + "%";
+    }, function () {
+      Assets.done = true;
+      if (bootMsg) bootMsg.textContent = "нажмите, чтобы начать";
+      if (wantStart) startGame();
+    });
+    var startGame = function () {
+      if (game.running || !Assets.done) return;
+      if (bootEl) bootEl.classList.add("hidden");
+      Audio2.resume();
+      Audio2.applyVolumes();
+      try {
+        if (screen && screen.orientation && screen.orientation.lock) {
+          var p = screen.orientation.lock("portrait");
+          if (p && p.catch) p.catch(function () { });
+        }
+      } catch (e) { }
+      Game.go(new MenuScene());
+      game.last = nowMs();
+      game.running = true;
+      requestAnimationFrame(game.loop);
+    };
+    bootEl.addEventListener("pointerdown", startGame);
+    // auto-start once everything is loaded
+    setTimeout(function () { wantStart = true; startGame(); }, 60);
+  },
+
+  resize: function () {
+    var cv = document.getElementById("game");
+    var landscape = window.innerWidth > window.innerHeight * 1.05;
+    var rot = document.getElementById("rotate");
+    if (landscape) {
+      rot.style.display = "flex";
+    } else {
+      rot.style.display = "none";
+    }
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var scale = Math.min(vw / W, vh / H);
+    cv.style.width = Math.floor(W * scale) + "px";
+    cv.style.height = Math.floor(H * scale) + "px";
+  },
+
+  loop: function (ts) {
+    if (!game.running) return;
+    var dt = (ts - game.last) / 1000;
+    game.last = ts;
+    if (!isFinite(dt) || dt < 0) dt = 0.016;
+    dt = Math.min(dt, 0.05);
+
+    G.dt = dt;
+    G.t += dt;
+    game.frameCount++;
+    game.fpsT += dt;
+    if (game.fpsT > 0.5) { game.fps = Math.round(game.frameCount / game.fpsT); game.frameCount = 0; game.fpsT = 0; }
+
+    Transition.update(dt);
+    FX.update(dt);
+    if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 26);
+
+    var sc = G.scene;
+    if (sc && sc.update) sc.update(dt);
+
+    // dispatch pointer events (not while the screen is fading: they would
+    // reach the scene that is already being replaced)
+    if (Transition.active) {
+      Input.downQueue.length = 0;
+      Input.upQueue.length = 0;
+    }
+    while (Input.downQueue.length) {
+      var d = Input.downQueue.shift();
+      if (sc && sc.pointerDown) sc.pointerDown(d.x, d.y, d.id);
+    }
+    while (Input.upQueue.length) {
+      var u = Input.upQueue.shift();
+      if (sc && sc.pointerUp) sc.pointerUp(u.x, u.y, u.id);
+    }
+    // pointer moves (drag / joystick)
+    if (!Transition.active && sc && sc.pointerMove) {
+      for (var pid in Input.pointers) {
+        if (!Input.pointers.hasOwnProperty(pid)) continue;
+        var pp = Input.pointers[pid];
+        sc.pointerMove(pp.x, pp.y, Number(pid));
+      }
+    }
+
+    // render
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    // screen shake
+    var sh = (Save.data && Save.data.settings.shake) ? G.shake : 0;
+    if (sh > 0) ctx.translate(Math.round(rnd(-sh, sh)), Math.round(rnd(-sh, sh)));
+    if (sc && sc.draw) sc.draw(ctx);
+    else { ctx.fillStyle = "#000"; ctx.fillRect(-20, -20, W + 40, H + 40); }
+    ctx.restore();
+
+    Transition.draw(ctx);
+
+    if (G.lastError && G.debugErrors) {
+      txt(ctx, G.lastError, 8, H - 6, 9, "#ff2b45", "left");
+    }
+
+    requestAnimationFrame(game.loop);
+  }
+};
+
+/* ============================================================
+   asset loader: voice clips + battle track must be in memory before the game starts
+   (sprites are drawn in code by buildArt(), so they are ready by then)
+   ============================================================ */
+var Assets = {
+  done: false,
+  run: function (onProgress, cb) {
+    var list = [];
+    Object.keys(VOICE_FILES).forEach(function (k) { list.push({ key: k, voice: true }); });
+    Object.keys(TRACK_FILES).forEach(function (k) { list.push({ key: k, voice: false }); });
+    var total = list.length, loaded = 0, i = 0, active = 0, CONC = 8, finished = false;
+    var finishAll = function () { if (finished) return; finished = true; cb(); };
+    // never block forever on a stalled download: after 60 s the game starts with whatever loaded
+    setTimeout(finishAll, 60000);
+    if (total === 0) { finishAll(); return; }
+    var pump = function () {
+      while (active < CONC && i < list.length) {
+        var it = list[i++];
+        active++;
+        var step = function () {
+          active--; loaded++;
+          onProgress(loaded, total);
+          if (loaded === total) finishAll(); else pump();
+        };
+        if (it.voice) Audio2.loadClip(it.key, step);
+        else Audio2.decodeTrack(it.key, function () { step(); });
+      }
+    };
+    pump();
+  }
+};
+
+/* ============================================================
+   start when DOM is ready
+   ============================================================ */
+if (document.readyState === "complete" || document.readyState === "interactive") {
+  setTimeout(function () { game.start(); }, 0);
+} else {
+  document.addEventListener("DOMContentLoaded", function () { game.start(); });
+}
+
+</script>
+</body>
+</html>
